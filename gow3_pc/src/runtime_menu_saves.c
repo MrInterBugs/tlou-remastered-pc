@@ -89,7 +89,14 @@ static void *_Atomic open_menu;
  * disabled until you manually save. Start ... without saving?". The page shows it in its footer
  * as the game's Square prompt (the page flag the cinematics' SUBTITLES prompt uses, its text from
  * the text hook), and Square on the page (the pad as the game read it) chooses it. */
-#define BUTTON_NEW_GAME_DIFFICULTY 0xd8e3038bu
+/* The difficulty buttons (menu.bin: the New Game and Chapters lists of five, easiest first; 28
+ * Nov 2026: only Normal's was here, so the others had no "continue without saving"). */
+static const uint32_t difficulty_buttons[] = {0x0c9b4ab6u, 0xd8e3038bu, 0xfa2c9871u, 0xa25cebacu, 0xc8d44e0bu};
+static int is_difficulty_button(uint32_t hash) {
+    for (size_t i = 0; i < sizeof(difficulty_buttons) / sizeof(difficulty_buttons[0]); ++i)
+        if (difficulty_buttons[i] == hash) return 1;
+    return 0;
+}
 #define PAD_SQUARE 0x8000u
 enum { PAGE_OBJECT_FLAGS = 0xa8 };
 #define PAGE_FLAG_SQUARE_PROMPT 0x10000000u
@@ -328,7 +335,7 @@ int runtime_menu_saves_open(int type, int count, int has_new, const char *const 
     }
     gow3gpu_preview_begin(shown, count);
     atomic_store(&origin_button, atomic_load(&last_button));
-    atomic_store(&no_save, type == 1 && atomic_load(&origin_button) == BUTTON_NEW_GAME_DIFFICULTY);
+    atomic_store(&no_save, type == 1 && is_difficulty_button(atomic_load(&origin_button)));
     atomic_store(&state, ASKED);
     return 1;
 }
