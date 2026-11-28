@@ -3043,6 +3043,14 @@ void Rasterizer::DrawIndirectRecord(const GraphicsPipeline* pipeline, bool is_in
         FrameCapture::Poll();
         scheduler.PopPendingOperations();
     }
+    // gow3 28 Nov 2026: the skip list covers indirect draws too (The Last of Us' lights).
+    {
+        const auto* fragment = pipeline->GetStages()[u32(Shader::SwStage::Fragment)];
+        if (SkippedShader(pipeline->GetStage(Shader::SwStage::Vertex).pgm_hash,
+                          fragment ? fragment->pgm_hash : 0)) {
+            return;
+        }
+    }
     const VAddr count_address = indirect.count;
     const u32 stride = indirect.stride;
     const u32 max_count = indirect.max_count;
@@ -3102,15 +3110,49 @@ void Rasterizer::DrawIndirectRecord(const GraphicsPipeline* pipeline, bool is_in
         const u32 count = count_address ? *reinterpret_cast<const u32*>(count_address) : 1;
         FrameCapture::Draw(vs ? vs->pgm_hash : 0, ps ? ps->pgm_hash : 0, args[0],
                            std::max(args[1], 1u));
-        char note[200];
+        char note[300];
+        const auto& ib_regs = Regs();
         std::snprintf(note, sizeof(note),
                       "\n  indirect vs %08x ps %08x: args %llx stride %u max %u count@%llx=%u "
-                      "first %u %u %u %u %u",
+                      "first %u %u %u %u %u; ib %#llx n %u%s",
                       u32(vs ? vs->pgm_hash : 0), u32(ps ? ps->pgm_hash : 0),
                       (unsigned long long)indirect.args, stride, max_count,
                       (unsigned long long)count_address, count, args[0], args[1], args[2], args[3],
-                      args[4]);
+                      args[4],
+                      (unsigned long long)(is_indexed ? ib_regs.index_base_address.Address<VAddr>()
+                                                      : 0),
+                      is_indexed ? u32(ib_regs.num_indices) : 0u,
+                      is_indexed ? (ib_regs.index_buffer_type.index_type ==
+                                            AmdGpu::IndexType::Index16
+                                        ? " u16"
+                                        : " u32")
+                                 : "");
         FrameCapture::Note(note);
+        // gow3 28 Nov 2026: depth/stencil state of indirect draws (the lights' stencil passes).
+        const auto& dc = ib_regs.depth_control;
+        const auto& rc = ib_regs.depth_render_control;
+        const auto& sc = ib_regs.stencil_control;
+        const auto& sf = ib_regs.stencil_ref_front;
+        const auto& sb = ib_regs.stencil_ref_back;
+        const auto& pc = ib_regs.polygon_control;
+        char state_note[400];
+        std::snprintf(state_note, sizeof(state_note),
+                      "\n  istate: depth %u write %u func %u bounds %u clear %u | stencil %u "
+                      "backface %u func %u/%u front ref %u mask %u wmask %u opval %u ops f%u zp%u zf%u "
+                      "back ref %u mask %u wmask %u opval %u ops f%u zp%u zf%u clear %u | cull f%u b%u "
+                      "face %u | color on zfail %u off on zpass %u",
+                      u32(dc.depth_enable), u32(dc.depth_write_enable), u32(dc.depth_func),
+                      u32(dc.depth_bounds_enable), u32(rc.depth_clear_enable), u32(dc.stencil_enable),
+                      u32(dc.backface_enable), u32(dc.stencil_ref_func), u32(dc.stencil_bf_func),
+                      u32(sf.stencil_test_val), u32(sf.stencil_mask), u32(sf.stencil_write_mask),
+                      u32(sf.stencil_op_val), u32(sc.stencil_fail_front), u32(sc.stencil_zpass_front),
+                      u32(sc.stencil_zfail_front), u32(sb.stencil_test_val), u32(sb.stencil_mask),
+                      u32(sb.stencil_write_mask), u32(sb.stencil_op_val), u32(sc.stencil_fail_back),
+                      u32(sc.stencil_zpass_back), u32(sc.stencil_zfail_back),
+                      u32(rc.stencil_clear_enable), u32(pc.cull_front), u32(pc.cull_back),
+                      u32(pc.front_face), u32(dc.enable_color_writes_on_depth_fail),
+                      u32(dc.disable_color_writes_on_depth_pass));
+        FrameCapture::Note(state_note);
     }
     scheduler.BeginRendering(state);
 
@@ -5190,7 +5232,8 @@ void Rasterizer::ResolveVertexBuffers(const GraphicsPipeline* pipeline,
                                               guest_buffers.size() * sizeof(AmdGpu::Buffer));
     }
     // Object motion research: vertex streams of G-buffer draws.
-    if (FrameCapture::Active() && gbuffer_draw) {
+    // gow3 28 Nov 2026: every draw's (the lights' indirect draws read GPU-written meshes).
+    if (FrameCapture::Active()) {
         for (const auto& vb : guest_buffers) {
             char note[128];
             std::snprintf(note, sizeof(note), "\n  gb vb at %#llx size %u stride %u",
