@@ -12,6 +12,8 @@
 ![Vulkan](https://img.shields.io/badge/Vulkan-1.3-AC162C?style=for-the-badge&logo=vulkan&logoColor=white)
 [![License](https://img.shields.io/badge/license-GPL--2.0--or--later-555?style=for-the-badge)](LICENSE)
 
+<a href="https://recomplauncher.com/game/tlou-remastered-pc"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 [**⬇️ Download**](https://github.com/ravencaio/tlou-remastered-pc/releases/latest) ·
 [**🎮 Playing**](#-playing) ·
 [**⚠️ Known issues**](#%EF%B8%8F-known-issues) ·

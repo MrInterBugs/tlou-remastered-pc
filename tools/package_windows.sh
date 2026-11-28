@@ -53,6 +53,8 @@ cp launcher/tlou_launcher.pyw launcher/updater.py "$stage/launcher/"
 bash launcher/build-starters.sh "$stage/TLOU Launcher.exe" "$stage/TLOU Game.exe"
 # The package's version: the launcher's updates (launcher/updater.py) compare it with the releases.
 cp tools/VERSION "$stage/VERSION"
+# RecompLauncher reads this beside the game's program: how it sets the game up and starts it.
+cp recomplauncher.json "$stage/recomplauncher.json"
 cp gow3_pc/packaging/windows/README-player.txt "$stage/README.txt"
 cp gow3_pc/LICENSE "$stage/LICENSE.txt"
 
