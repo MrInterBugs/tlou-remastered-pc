@@ -63,6 +63,21 @@ static constexpr u32 RenderSizeMagic = 0x32535247u;
 /// presence also marks a compute shader translated with its full VGPR count and with waterfall
 /// loops over a relative register index served per lane (Translator::WaterfallLaneValue).
 static constexpr u32 UniformBarriersMagic = 0x33425547u;
+/// gow3 28 Nov 2026: starts the record of whether a fragment shader that reads a cube map was
+/// translated with the cube gradients (Shader::Optimization::CubeGradientsOn), "GCG1". Such
+/// shaders cached without the record compile again once; the others load as before.
+static constexpr u32 CubeGradientsMagic = 0x31474347u;
+
+/// The record's value: 0 off, else the version of the cube sampling (2: gradients and the
+/// coordinates kept off the face borders; 3: cube views where Shader::SampledAsCube, else 2).
+static u8 CubeGradientsRecord() {
+    return Shader::CubeViewsOn() ? 3 : Shader::Optimization::CubeGradientsOn() ? 2 : 0;
+}
+
+static bool ReadsCubeMap(const Shader::Info& info, const Shader::StageSpecialization& spec) {
+    return info.sw_stage == Shader::SwStage::Fragment &&
+           std::ranges::any_of(spec.images, [](const auto& image) { return image.is_cube; });
+}
 
 /// gow3: the cache name of a shader's SPIR-V. Shaders that gained multi-wave LDS barriers get a
 /// new name, so binaries cached before the fix are not found and only those shaders recompile.
@@ -985,6 +1000,12 @@ void RegisterShaderMeta(const Shader::Info& info,
         tail.Write(Serialization::RenderSizeMagic);
         tail.Write(info.render_size_literals);
     }
+    // CubeGradients: whether its cube map samples were translated with them.
+    if (Serialization::ReadsCubeMap(info, spec)) {
+        Serialization::Writer tail{ar};
+        tail.Write(Serialization::CubeGradientsMagic);
+        tail.Write(Serialization::CubeGradientsRecord());
+    }
     // UniformBarrierPass (GOW3_UNIFORM_BARRIERS): whether it ran. Last, so earlier builds, which
     // stop at a record they do not know, still read the ones above.
     if (info.sw_stage == Shader::SwStage::Compute) {
@@ -1045,6 +1066,7 @@ bool LoadShaderMeta(Serialization::Archive& ar, Shader::Info& info,
     // anything else ends them.
     bool has_tail = false, has_dma_record = false, has_uniform_record = false;
     u8 eligible = 0, applied = 1, dma_at_compile = 0, lds_bounds = 0, uniform_barriers = 0;
+    u8 cube_gradients = 0;
     info.render_size_record = false;
     info.render_size_literals = 0;
     while (ar.Remaining() >= sizeof(u32)) {
@@ -1063,12 +1085,20 @@ bool LoadShaderMeta(Serialization::Archive& ar, Shader::Info& info,
         } else if (magic == Serialization::UniformBarriersMagic && ar.Remaining() >= sizeof(u8)) {
             tail.Read(uniform_barriers);
             has_uniform_record = true;
+        } else if (magic == Serialization::CubeGradientsMagic && ar.Remaining() >= sizeof(u8)) {
+            tail.Read(cube_gradients);
         } else if (magic == Serialization::RenderSizeMagic && ar.Remaining() >= sizeof(u32)) {
             tail.Read(info.render_size_literals);
             info.render_size_record = true;
         } else {
             break;
         }
+    }
+    // gow3 28 Nov 2026: a fragment shader reading a cube map translated with the cube gradients
+    // the other way (or before them: no record) compiles again.
+    if (Serialization::ReadsCubeMap(info, spec) &&
+        cube_gradients != Serialization::CubeGradientsRecord()) {
+        return false;
     }
     // A shader translated under the other direct memory access setting compiles again, either way.
     if (has_dma_record &&

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2024 shadPS4 Emulator Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+#include "shader_recompiler/resource.h"
 #include "gow3_toggles.h"
 #include <ranges>
 #include "common/assert.h"
@@ -673,6 +674,14 @@ Image::Image(const Vulkan::Instance& instance, Vulkan::Runtime& runtime_,
     }
     if (info.props.is_block && instance.IsBlockTexelViewSupported()) {
         flags |= vk::ImageCreateFlagBits::eBlockTexelViewCompatible;
+    }
+    // gow3 28 Nov 2026: square 2D images of 6 layers or more can be read as cube maps
+    // (Shader::SampledAsCube); whatever made the image first (texture, target, copy).
+    cube_compatible = Shader::CubeViewsOn() && info.type == AmdGpu::ImageType::Color2D &&
+                      !info.props.is_volume && info.size.width == info.size.height &&
+                      vk_layers >= 6 && info.num_samples == 1;
+    if (cube_compatible) {
+        flags |= vk::ImageCreateFlagBits::eCubeCompatible;
     }
 
     usage_flags = ImageUsageFlags(instance, info);

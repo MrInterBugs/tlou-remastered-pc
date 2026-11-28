@@ -553,6 +553,7 @@ def main():
     # replay test) must not stop the game: it is emptied instead, which turns the switch off for
     # the text files, and the run goes on with a warning.
     for name in ("disabled-optimizations.txt", "skip.txt", "readback.trigger", "capture.trigger",
+                 "frame-dump.trigger",
                  "probe-pad.txt"):
         try:
             (user / name).unlink(missing_ok=True)
@@ -701,6 +702,14 @@ def main():
     # The game never draws into its display buffers, so the analyzer sees no frame boundary: it
     # records this many passes (a number in the trigger file overrides it).
     env.setdefault("GOW3_CAPTURE_PASSES", "400")
+    # Pixel shader hashes (hex) whose draws get their textures listed one by one in a capture
+    # (layers, mips and the view the shader reads); read when a capture starts.
+    env.setdefault("GOW3_CAPTURE_DRAW_PS_FILE", str(user / "capture-draws.txt"))
+    # guest-images.trigger in the dump folder ("<address hex> <size hex>" per line) dumps those
+    # cached images (every layer) on the frame this trigger is created; the presented frame too.
+    env.setdefault("GOW3_DUMP_DIR", str(user / "dump"))
+    Path(env["GOW3_DUMP_DIR"]).mkdir(parents=True, exist_ok=True)
+    env.setdefault("GOW3_FRAME_DUMP_TRIGGER", str(user / "frame-dump.trigger"))
     env.setdefault("GOW3_SKIP_FILE", str(user / "skip.txt"))
     # "<lo> <hi>" (hex) in this file copies that GPU-written range back to guest memory once.
     env.setdefault("GOW3_READBACK_TRIGGER", str(user / "readback.trigger"))
