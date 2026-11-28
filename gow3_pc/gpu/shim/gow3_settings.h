@@ -65,6 +65,8 @@ struct Values {
     // Graphics (gow3_graphics.h). Live: applied on the next frame.
     std::atomic<int> display_mode{0};
     std::atomic<bool> vsync{true};
+    /// The present mode with VSync on and off (Gow3Graphics::VsyncOnMode, VsyncOffMode).
+    std::atomic<int> vsync_on_mode{0}, vsync_off_mode{0};
     std::atomic<int> fps_limit{60};
     std::atomic<bool> async_shaders{true};
     std::atomic<bool> fsr1{false};

@@ -174,6 +174,10 @@ void Set(Values& v, const std::string& key, const std::string& value) {
         v.display_mode = Gow3Graphics::ParseDisplayMode(value);
     } else if (key == "vsync") {
         v.vsync = i != 0;
+    } else if (key == "vsync_on_mode") {
+        v.vsync_on_mode = Gow3Graphics::ParseVsyncOnMode(value);
+    } else if (key == "vsync_off_mode") {
+        v.vsync_off_mode = Gow3Graphics::ParseVsyncOffMode(value);
     } else if (key == "fps_limit") {
         v.fps_limit = Gow3Graphics::ParseFpsLimit(i);
     } else if (key == "async_shaders") {
@@ -516,6 +520,9 @@ KeyValues Current() {
                  v.anisotropic_filter.load(),
                  int(v.deferred_readback.load()), int(v.stale_readback.load()),
                  int(v.restart_unconfirmed.load()));
+    Append(text, "vsync_on_mode=%s\nvsync_off_mode=%s\n",
+           Gow3Graphics::VsyncOnModeKeys[std::clamp(v.vsync_on_mode.load(), 0, 2)].data(),
+           Gow3Graphics::VsyncOffModeKeys[std::clamp(v.vsync_off_mode.load(), 0, 1)].data());
     // Read by run.sh at start.
     Append(text, "live_resolution=%s\n", v.live_resolution < 0 ? "auto"
                                                   : v.live_resolution ? "1" : "0");

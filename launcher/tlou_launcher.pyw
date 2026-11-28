@@ -1805,6 +1805,84 @@ ANISO_TEXT = {
 for _code, (_label, _off) in ANISO_TEXT.items():
     TEXTS[_code].update({"aniso": _label, "aniso_off": _off})
 ANISO_LEVELS = ("2", "4", "8", "16")
+# VSync (28 Nov 2026): the Vulkan present mode, one list entry each (gow3_graphics.h VsyncOnMode,
+# VsyncOffMode; vk_swapchain.cpp FindPresentMode). {entry: (vsync, ini key of that state's mode,
+# mode)}; a mode the GPU lacks falls back to Mailbox (off) or FIFO (on).
+VSYNC_MODES = {
+    "vs_immediate": (0, "vsync_off_mode", "immediate"),
+    "vs_mailbox": (0, "vsync_off_mode", "mailbox"),
+    "vs_fifo": (1, "vsync_on_mode", "fifo"),
+    "vs_relaxed": (1, "vsync_on_mode", "relaxed"),
+    "vs_latest": (1, "vsync_on_mode", "latest_ready"),
+}
+# The entries' names and the (i) text, in VSYNC_MODES order.
+VSYNC_TEXT = {
+    "pt": (("Desligado (Immediate)", "Sem cortes (Mailbox)", "Ligado (FIFO)", "Adaptativo (FIFO Relaxed)",
+            "Mais recente (FIFO Latest Ready)"),
+           "Como cada quadro vai para a tela. Desligado (Immediate): na hora, com cortes na imagem (tearing), o menor atraso. "
+           "Sem cortes (Mailbox): o quadro mais novo em cada atualização do monitor, sem tearing e sem esperar o monitor. "
+           "Ligado (FIFO): uma fila, sem tearing; abaixo da taxa do monitor os quadros alternam entre 1 e 2 atualizações (engasgos). "
+           "Adaptativo (FIFO Relaxed): como Ligado, mas um quadro atrasado aparece na hora com um corte em vez de esperar mais uma atualização. "
+           "Mais recente (FIFO Latest Ready): como Ligado, mostrando sempre o quadro pronto mais novo."),
+    "en": (("Off (Immediate)", "No tearing (Mailbox)", "On (FIFO)", "Adaptive (FIFO Relaxed)",
+            "Newest (FIFO Latest Ready)"),
+           "How each frame reaches the screen. Off (Immediate): at once, with tearing, the least delay. "
+           "No tearing (Mailbox): the newest frame at each monitor refresh, no tearing and no waiting for the monitor. "
+           "On (FIFO): a queue, no tearing; below the monitor's rate frames alternate between 1 and 2 refreshes (stutter). "
+           "Adaptive (FIFO Relaxed): like On, but a late frame is shown at once with a tear instead of waiting one more refresh. "
+           "Newest (FIFO Latest Ready): like On, always showing the newest finished frame."),
+    "es": (("Desactivado (Immediate)", "Sin cortes (Mailbox)", "Activado (FIFO)", "Adaptativo (FIFO Relaxed)",
+            "Más reciente (FIFO Latest Ready)"),
+           "Cómo llega cada fotograma a la pantalla. Desactivado (Immediate): al instante, con cortes en la imagen (tearing), el menor retraso. "
+           "Sin cortes (Mailbox): el fotograma más nuevo en cada refresco del monitor, sin tearing y sin esperar al monitor. "
+           "Activado (FIFO): una cola, sin tearing; por debajo de la frecuencia del monitor los fotogramas alternan entre 1 y 2 refrescos (tirones). "
+           "Adaptativo (FIFO Relaxed): como Activado, pero un fotograma tardío se muestra al instante con un corte en lugar de esperar otro refresco. "
+           "Más reciente (FIFO Latest Ready): como Activado, mostrando siempre el fotograma listo más nuevo."),
+    "fr": (("Désactivée (Immediate)", "Sans déchirure (Mailbox)", "Activée (FIFO)", "Adaptative (FIFO Relaxed)",
+            "La plus récente (FIFO Latest Ready)"),
+           "Comment chaque image arrive à l'écran. Désactivée (Immediate) : tout de suite, avec déchirure (tearing), le moins de latence. "
+           "Sans déchirure (Mailbox) : l'image la plus récente à chaque rafraîchissement, sans déchirure ni attente de l'écran. "
+           "Activée (FIFO) : une file, sans déchirure ; sous la fréquence de l'écran les images alternent entre 1 et 2 rafraîchissements (saccades). "
+           "Adaptative (FIFO Relaxed) : comme Activée, mais une image en retard s'affiche tout de suite avec une déchirure au lieu d'attendre un rafraîchissement de plus. "
+           "La plus récente (FIFO Latest Ready) : comme Activée, en montrant toujours l'image prête la plus récente."),
+    "de": (("Aus (Immediate)", "Ohne Tearing (Mailbox)", "An (FIFO)", "Adaptiv (FIFO Relaxed)",
+            "Neuestes (FIFO Latest Ready)"),
+           "Wie jedes Bild auf den Bildschirm kommt. Aus (Immediate): sofort, mit Tearing, die geringste Verzögerung. "
+           "Ohne Tearing (Mailbox): das neueste Bild bei jeder Bildwiederholung, ohne Tearing und ohne auf den Monitor zu warten. "
+           "An (FIFO): eine Warteschlange, ohne Tearing; unter der Bildrate des Monitors wechseln Bilder zwischen 1 und 2 Bildwiederholungen (Ruckler). "
+           "Adaptiv (FIFO Relaxed): wie An, aber ein verspätetes Bild erscheint sofort mit Tearing, statt eine weitere Bildwiederholung zu warten. "
+           "Neuestes (FIFO Latest Ready): wie An, zeigt immer das neueste fertige Bild."),
+    "it": (("Disattivato (Immediate)", "Senza tearing (Mailbox)", "Attivato (FIFO)", "Adattivo (FIFO Relaxed)",
+            "Più recente (FIFO Latest Ready)"),
+           "Come ogni fotogramma arriva sullo schermo. Disattivato (Immediate): subito, con tearing, il minor ritardo. "
+           "Senza tearing (Mailbox): il fotogramma più nuovo a ogni aggiornamento del monitor, senza tearing e senza attendere il monitor. "
+           "Attivato (FIFO): una coda, senza tearing; sotto la frequenza del monitor i fotogrammi alternano 1 e 2 aggiornamenti (scatti). "
+           "Adattivo (FIFO Relaxed): come Attivato, ma un fotogramma in ritardo appare subito con tearing invece di attendere un altro aggiornamento. "
+           "Più recente (FIFO Latest Ready): come Attivato, mostrando sempre il fotogramma pronto più nuovo."),
+    "pl": (("Wyłączona (Immediate)", "Bez rozrywania (Mailbox)", "Włączona (FIFO)", "Adaptacyjna (FIFO Relaxed)",
+            "Najnowsza (FIFO Latest Ready)"),
+           "Jak każda klatka trafia na ekran. Wyłączona (Immediate): od razu, z rozrywaniem obrazu (tearing), najmniejsze opóźnienie. "
+           "Bez rozrywania (Mailbox): najnowsza klatka przy każdym odświeżeniu monitora, bez rozrywania i bez czekania na monitor. "
+           "Włączona (FIFO): kolejka, bez rozrywania; poniżej częstotliwości monitora klatki trwają 1 lub 2 odświeżenia (przycinanie). "
+           "Adaptacyjna (FIFO Relaxed): jak Włączona, ale spóźniona klatka pojawia się od razu z rozrywaniem zamiast czekać na kolejne odświeżenie. "
+           "Najnowsza (FIFO Latest Ready): jak Włączona, zawsze pokazuje najnowszą gotową klatkę."),
+    "ru": (("Выкл. (Immediate)", "Без разрывов (Mailbox)", "Вкл. (FIFO)", "Адаптивная (FIFO Relaxed)",
+            "Новейший кадр (FIFO Latest Ready)"),
+           "Как каждый кадр попадает на экран. Выкл. (Immediate): сразу, с разрывами изображения, минимальная задержка. "
+           "Без разрывов (Mailbox): самый новый кадр при каждом обновлении монитора, без разрывов и без ожидания монитора. "
+           "Вкл. (FIFO): очередь, без разрывов; ниже частоты монитора кадры чередуются между 1 и 2 обновлениями (подтормаживания). "
+           "Адаптивная (FIFO Relaxed): как Вкл., но запоздавший кадр показывается сразу с разрывом, а не ждёт ещё одно обновление. "
+           "Новейший кадр (FIFO Latest Ready): как Вкл., всегда показывает самый новый готовый кадр."),
+    "ja": (("オフ（Immediate）", "ティアリングなし（Mailbox）", "オン（FIFO）", "アダプティブ（FIFO Relaxed）",
+            "最新フレーム（FIFO Latest Ready）"),
+           "各フレームの表示方法です。オフ（Immediate）：すぐに表示、ティアリングあり、遅延が最小。"
+           "ティアリングなし（Mailbox）：モニターの更新ごとに最新のフレームを表示、ティアリングなし、モニターを待ちません。"
+           "オン（FIFO）：キュー方式でティアリングなし。モニターのレートを下回ると1回と2回の更新が交互になります（カクつき）。"
+           "アダプティブ（FIFO Relaxed）：オンと同じですが、遅れたフレームはもう1回の更新を待たずにティアリング付きですぐ表示します。"
+           "最新フレーム（FIFO Latest Ready）：オンと同じで、常に完成した最新のフレームを表示します。"),
+}
+for _code, (_names, _info) in VSYNC_TEXT.items():
+    TEXTS[_code].update(dict(zip(VSYNC_MODES, _names)))
 # The game's post-processing effects (gow3.ini post_effects_off, a list of these names; also in the
 # game's Options > PC SETTINGS, live): the button that opens their window, its note, and the
 # effects' names in POST_EFFECTS order (src/runtime_post_effects.h).
@@ -1990,6 +2068,8 @@ INFO_TEXT = {
         "aniso": "床や道路、壁など斜めから見える面のテクスチャを鮮明に保ちます。オフ：ゲーム自身のフィルタリング。16xが最も鮮明で、多くのグラフィックカードでGPUへの負荷はわずかです。プレイ中も「オプション > PC設定」から変更できます。",
     },
 }
+for _code, (_names, _info) in VSYNC_TEXT.items():
+    INFO_TEXT[_code]["vsync"] = _info
 # The PS4 system language the game sees (system_language in tlou.ini; tools/probe_tlou.py passes it
 # as GOW3_LANGUAGE). The game starts in it and offers Korean and Chinese only with it (issue #156).
 # {id: name}, in the game's own language names; English (US) is the default.
@@ -3236,7 +3316,12 @@ class Launcher(tk.Tk):
         self.preset_labels = self.labels(PRESETS)
         self.preset = self.choice(panel, row + 4, self.t("quality"), list(self.preset_labels),
                                   key_for(self.preset_labels, ini.get("preset"), self.t("q_native")))
-        self.vsync = self.check(panel, row + 5, self.t("vsync"), ini.get("vsync", "0") == "1")
+        self.vsync_labels = {self.t(key): key for key in VSYNC_MODES}
+        on = ini.get("vsync", "0") == "1"
+        mode = ini.get("vsync_on_mode", "fifo") if on else ini.get("vsync_off_mode", "mailbox")
+        current = next((key for key, (state, _, value) in VSYNC_MODES.items() if state == on and value == mode),
+                       "vs_fifo" if on else "vs_mailbox")
+        self.vsync = self.choice(panel, row + 5, self.t("vsync"), list(self.vsync_labels), self.t(current))
         self.show_fps = self.check(panel, row + 6, self.t("show_fps"), ini.get("show_fps", "1") == "1")
         self.ambient_half = self.check(panel, row + 7, self.t("ambient_half"), switches["ambient_half"])
         self.quarter_depth = self.check(panel, row + 8, self.t("quarter_depth"), switches["quarter_depth"])
@@ -3400,11 +3485,17 @@ class Launcher(tk.Tk):
             self.pro_shadows.set(False)
         self.save()
 
+    def vsync_ini(self):
+        """The VSync list's entry as tlou.ini keys: vsync and that state's mode (the other
+        state's mode stays as it is, for the in-game VSync switch)."""
+        state, key, value = VSYNC_MODES[self.vsync_labels.get(self.vsync.get(), "vs_mailbox")]
+        return {"vsync": state, key: value}
+
     def save(self):
         write_ini({"display_mode": self.display_labels[self.display.get()],
                    "output_res": self.resolution_labels[self.resolution.get()],
                    "fps_limit": self.fps.get(), "upscaler": self.upscaler_labels[self.upscaler.get()],
-                   "preset": self.preset_labels[self.preset.get()], "vsync": int(self.vsync.get()),
+                   "preset": self.preset_labels[self.preset.get()], **self.vsync_ini(),
                    "anisotropic_filter": self.aniso_labels[self.aniso.get()],
                    "show_fps": int(self.show_fps.get()),
                    "system_language": self.system_labels[self.system_language.get()]})
