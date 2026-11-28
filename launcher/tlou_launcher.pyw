@@ -3465,9 +3465,10 @@ class Launcher(tk.Tk):
 
     def check_updates(self):
         """Looks for a newer release in the background; a copy run from the source tree (no VERSION)
-        is never updated. Offline or GitHub's rate limit: nothing is shown."""
+        is never updated, nor one RecompLauncher started (it updates the port itself). Offline or
+        GitHub's rate limit: nothing is shown."""
         current = updater.installed_version(ROOT)
-        if current is None or self.update_busy:
+        if current is None or self.update_busy or updater.managed():
             return
         result = []
 
