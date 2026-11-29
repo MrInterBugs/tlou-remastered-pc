@@ -185,6 +185,9 @@ STARTUP = [
         # 26 Nov 2026: the game's loads go forward per loading-screen frame (gpu/shim/gow3_loading.h);
         # off: the loading screen keeps the frame limit (60 FPS: a load of 91 s instead of ~27).
         ("Telas de loading sem limite de FPS (carrega mais rápido)", "GOW3_LOADING_UNCAP", "1", "0", True),
+        # PR #242: during a loading screen the game's package login runs all its pending
+        # callbacks per call, not one per frame (tools/probe_tlou.py package_login_batch_patch).
+        ("Login de pacotes em lote no loading (carrega mais rápido)", "TLOU_FAST_LOADING", "1", "0", True),
         ("Enviar o quadro à GPU em partes (mais lento na GTX 1050 Ti)", "GOW3_EARLY_SUBMIT", "1", "0", False),
     ]),
 ]
@@ -975,6 +978,15 @@ DEBUG_TEXT = {
         'Ekrany ładowania bez limitu FPS (szybsze wczytywanie)',
         'Экраны загрузки без ограничения FPS (быстрее загрузка)',
         'ロード画面で FPS 制限を解除 (ロードが速くなる)'),
+    'Login de pacotes em lote no loading (carrega mais rápido)': (
+        'Batched package login on loading screens (faster loads)',
+        'Login de paquetes por lotes en la carga (carga más rápida)',
+        'Connexion des paquets par lots au chargement (chargement plus rapide)',
+        'Paket-Login gebündelt beim Laden (schnelleres Laden)',
+        'Login dei pacchetti in blocco durante il caricamento (caricamento più rapido)',
+        'Logowanie pakietów zbiorczo podczas wczytywania (szybsze wczytywanie)',
+        'Пакетный вход пакетов при загрузке (быстрее загрузка)',
+        'ロード中にパッケージのログインを一括処理 (ロードが速くなる)'),
     'Enviar o quadro à GPU em partes (mais lento na GTX 1050 Ti)': (
         'Send the frame to the GPU in parts (slower on a GTX 1050 Ti)',
         'Enviar el fotograma a la GPU por partes (más lento en una GTX 1050 Ti)',
