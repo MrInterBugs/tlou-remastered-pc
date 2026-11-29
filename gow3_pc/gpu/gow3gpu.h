@@ -107,11 +107,13 @@ int gow3gpu_controls_vibration(void);
 /* The games' draw and shadow distances (menu Image tab, percent of the game's own;
  * src/runtime_gamesettings.c). */
 int gow3gpu_settings_fade_distance(void);
+/* Texture quality: 0 high (the game's), 1 low (texture streaming paused). */
+int gow3gpu_settings_texture_quality(void);
 int gow3gpu_settings_sun_shadow_distance(void);
 int gow3gpu_settings_light_shadow_distance(void);
 /* The game's own Options > PC SETTINGS page (src/runtime_menu_pc.c). A setting's value: 0/1,
  * a list index (display mode, FpsLimits, the anti-aliasing choices available, anisotropic
- * filtering Off/2x/4x/8x/16x) or a percent.
+ * filtering Off/2x/4x/8x/16x, texture quality Low/High) or a percent.
  * count: the values of a toggle or list (2 for on/off; anti-aliasing 1 when this game has none).
  * choice: a list value's name (FPS and anti-aliasing; NULL otherwise). set: applied live; save:
  * the settings file. menu_open: opens the overlay settings menu (on the next presented frame),
@@ -120,6 +122,8 @@ enum {
     GOW3_PC_DISPLAY_MODE, GOW3_PC_VSYNC, GOW3_PC_FPS_LIMIT, GOW3_PC_ANTI_ALIASING, GOW3_PC_SHARPENING,
     GOW3_PC_PERF_OVERLAY, GOW3_PC_MOUSE_SENS, GOW3_PC_MOUSE_AIM_SENS, GOW3_PC_MOUSE_SCOPE_ON, GOW3_PC_MOUSE_SCOPE_SENS, GOW3_PC_MOUSE_VERTICAL,
     GOW3_PC_MOUSE_INVERT, GOW3_PC_VIBRATION, GOW3_PC_ANISOTROPIC_FILTER, GOW3_PC_FIRE_SHADOWS,
+    /* Texture quality (list: 0 Low, 1 High) and object detail distance (percent, 100-400). */
+    GOW3_PC_TEXTURE_QUALITY, GOW3_PC_DETAIL_DISTANCE,
     /* The post-processing effects (1 on, 0 off), in the order of the mask's bits
      * (src/runtime_post_effects.h). */
     GOW3_PC_POST_FIRST, GOW3_PC_POST_LAST = GOW3_PC_POST_FIRST + 7, GOW3_PC_SETTING_COUNT

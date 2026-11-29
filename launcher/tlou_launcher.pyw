@@ -1832,6 +1832,24 @@ ANISO_TEXT = {
 for _code, (_label, _off) in ANISO_TEXT.items():
     TEXTS[_code].update({"aniso": _label, "aniso_off": _off})
 ANISO_LEVELS = ("2", "4", "8", "16")
+# Texture quality (gow3.ini texture_quality high|low) and object detail distance (gow3.ini
+# fade_distance, percent of the game's LOD distance), also in the game's PC SETTINGS: the labels,
+# the two texture choices and the 100% choice (the game's own); the other percents are numbers.
+QUALITY_TEXT = {
+    "pt": ("Qualidade das texturas", "Alta (padrão do jogo)", "Baixa", "Distância de detalhe", "100% (padrão do jogo)"),
+    "en": ("Texture quality", "High (the game's own)", "Low", "Object detail distance", "100% (the game's own)"),
+    "es": ("Calidad de texturas", "Alta (del juego)", "Baja", "Distancia de detalle", "100% (del juego)"),
+    "fr": ("Qualité des textures", "Élevée (celle du jeu)", "Basse", "Distance des détails", "100 % (celle du jeu)"),
+    "de": ("Texturqualität", "Hoch (Spielstandard)", "Niedrig", "Detaildistanz", "100 % (Spielstandard)"),
+    "it": ("Qualità texture", "Alta (del gioco)", "Bassa", "Distanza dettagli", "100% (del gioco)"),
+    "pl": ("Jakość tekstur", "Wysoka (gry)", "Niska", "Zasięg szczegółów", "100% (gry)"),
+    "ru": ("Качество текстур", "Высокое (как в игре)", "Низкое", "Дальность детализации", "100% (как в игре)"),
+    "ja": ("テクスチャ品質", "高（ゲーム標準）", "低", "詳細表示距離", "100%（ゲーム標準）"),
+}
+for _code, (_label, _high, _low, _detail, _default) in QUALITY_TEXT.items():
+    TEXTS[_code].update({"texture_quality": _label, "texture_high": _high, "texture_low": _low,
+                         "detail_distance": _detail, "detail_default": _default})
+DETAIL_DISTANCES = ("150", "200", "300", "400")
 # VSync (28 Nov 2026): the Vulkan present mode, one list entry each (gow3_graphics.h VsyncOnMode,
 # VsyncOffMode; vk_swapchain.cpp FindPresentMode). {entry: (vsync, ini key of that state's mode,
 # mode)}; a mode the GPU lacks falls back to Mailbox (off) or FIFO (on).
@@ -1994,6 +2012,8 @@ INFO_TEXT = {
         "extra_shadows": "Molotovs, barris em chamas, lampiões de querosene e as luzes das bancadas de armas projetam sombras nos personagens e no cenário. Não é o visual do PS4 e pode pesar na GPU em cenas com várias dessas luzes. Também em Opções > PC SETTINGS no jogo.",
         "vram": "Para placas de vídeo de 2 ou 3 GB. Usa menos memória de vídeo: reservas menores, texturas antigas descartadas mais cedo e, quando a placa enche, dados vão para a memória do sistema em vez de fechar o jogo. Automático liga sozinho em placas de até 3 GB. Escolher 2-3 GB também desmarca as sombras do PS4 Pro. Combine com 1280x720 ou 1600x900 (ou um upscaler). Também carrega os shaders salvos só quando o jogo precisa deles, em vez de todos ao abrir: usa muito menos RAM.",
         "aniso": "Mantém as texturas nítidas em superfícies vistas de lado, como chão, estradas e paredes. Padrão do jogo: a filtragem do próprio jogo. 16x é a mais nítida e custa pouco de GPU na maioria das placas. Também dá para mudar durante o jogo em Opções > CONFIGURAÇÕES DE PC.",
+        "texture_quality": "Baixa para de carregar as versões em alta resolução das texturas: superfícies mais borradas, cerca de 200 MB a menos de memória de vídeo e menos leitura do disco. Ajuda placas de 2 GB e discos lentos; não é ligada sozinha pelo modo de memória de vídeo. Também dá para mudar durante o jogo em Opções > CONFIGURAÇÕES DE PC.",
+        "detail_distance": "Até que distância objetos e personagens mantêm os modelos detalhados, em vez de trocar por versões mais simples. 100%: a distância do próprio jogo. Mais alto deixa o cenário distante mais detalhado e custa algum FPS. Também dá para mudar durante o jogo em Opções > CONFIGURAÇÕES DE PC.",
     },
     "en": {
         "upscaler": "Draws the scene smaller and scales it to the screen (FSR 3, DLSS on NVIDIA RTX cards, XeSS, or TAA). Off: native size.",
@@ -2012,6 +2032,8 @@ INFO_TEXT = {
         "extra_shadows": "Molotovs, burning barrels, kerosene lanterns and workbench lamps cast shadows on characters and the scene. Not the PS4's look, and it can cost GPU time in scenes with several of these lights. Also in Options > PC SETTINGS in the game.",
         "vram": "For 2 or 3 GB graphics cards. Uses less video memory: smaller reserves, old textures dropped sooner and, when the card is full, data goes to system memory instead of closing the game. Automatic turns it on by itself on cards of up to 3 GB. Choosing 2-3 GB also unticks PS4 Pro shadows. Pair it with 1280x720 or 1600x900 (or an upscaler). It also loads saved shaders only when the game needs them instead of all of them at start: much less RAM.",
         "aniso": "Keeps textures sharp on surfaces seen at an angle, such as floors, roads and walls. Off: the game's own filtering. 16x is the sharpest and costs little GPU time on most cards. It can also be changed during play in Options > PC SETTINGS.",
+        "texture_quality": "Low stops loading the textures' high-resolution versions: blurrier surfaces, about 200 MB less video memory and less disk reading. It helps 2 GB cards and slow disks; the video memory mode does not turn it on by itself. It can also be changed during play in Options > PC SETTINGS.",
+        "detail_distance": "How far away objects and characters keep their detailed models instead of switching to simpler ones. 100%: the game's own distance. Higher makes distant scenery more detailed and costs some FPS. It can also be changed during play in Options > PC SETTINGS.",
     },
     "es": {
         "upscaler": "Dibuja la escena más pequeña y la amplía a la pantalla (FSR 3, DLSS en tarjetas NVIDIA RTX, XeSS o TAA). Desactivado: tamaño nativo.",
@@ -2029,6 +2051,8 @@ INFO_TEXT = {
         "extra_shadows": "Los cócteles molotov, barriles en llamas, lámparas de queroseno y las luces de las mesas de trabajo proyectan sombras sobre los personajes y el escenario. No es el aspecto de PS4 y puede costar GPU en escenas con varias de estas luces. También en Opciones > PC SETTINGS en el juego.",
         "vram": "Para tarjetas gráficas de 2 o 3 GB. Usa menos memoria de vídeo: reservas más pequeñas, texturas viejas descartadas antes y, cuando la tarjeta se llena, los datos van a la memoria del sistema en lugar de cerrar el juego. Automático lo activa solo en tarjetas de hasta 3 GB. Elegir 2-3 GB también desmarca las sombras de PS4 Pro. Combínalo con 1280x720 o 1600x900 (o un upscaler). También carga los shaders guardados solo cuando el juego los necesita, en lugar de todos al iniciar: mucha menos RAM.",
         "aniso": "Mantiene nítidas las texturas en superficies vistas en ángulo, como suelos, carreteras y paredes. Desactivado: el filtrado propio del juego. 16x es la más nítida y consume poca GPU en la mayoría de las tarjetas. También se puede cambiar durante la partida en Opciones > AJUSTES DE PC.",
+        "texture_quality": "Baja deja de cargar las versiones de alta resolución de las texturas: superficies más borrosas, unos 200 MB menos de memoria de vídeo y menos lectura del disco. Ayuda a tarjetas de 2 GB y discos lentos; el modo de memoria de vídeo no lo activa por sí solo. También se puede cambiar durante la partida en Opciones > AJUSTES DE PC.",
+        "detail_distance": "Hasta qué distancia mantienen los objetos y personajes sus modelos detallados en lugar de cambiar a versiones más simples. 100%: la distancia del propio juego. Más alto hace el escenario lejano más detallado y cuesta algo de FPS. También se puede cambiar durante la partida en Opciones > AJUSTES DE PC.",
     },
     "fr": {
         "upscaler": "Dessine la scène plus petite puis l'agrandit à l'écran (FSR 3, DLSS sur les cartes NVIDIA RTX, XeSS ou TAA). Désactivé : taille native.",
@@ -2046,6 +2070,8 @@ INFO_TEXT = {
         "extra_shadows": "Les cocktails Molotov, les barils en feu, les lanternes à kérosène et les lampes d'établi projettent des ombres sur les personnages et le décor. Ce n'est pas le rendu PS4 et cela peut coûter du temps GPU dans les scènes avec plusieurs de ces lumières. Aussi dans Options > PC SETTINGS dans le jeu.",
         "vram": "Pour les cartes graphiques de 2 ou 3 Go. Utilise moins de mémoire vidéo : réserves plus petites, anciennes textures libérées plus tôt et, quand la carte est pleine, les données vont en mémoire système au lieu de fermer le jeu. Automatique l'active tout seul sur les cartes jusqu'à 3 Go. Choisir 2-3 Go décoche aussi les ombres PS4 Pro. À combiner avec 1280x720 ou 1600x900 (ou un upscaler). Il charge aussi les shaders enregistrés seulement quand le jeu en a besoin, au lieu de tous au démarrage : beaucoup moins de RAM.",
         "aniso": "Garde les textures nettes sur les surfaces vues en biais, comme les sols, les routes et les murs. Désactivé : le filtrage du jeu. 16x est la plus nette et coûte peu de GPU sur la plupart des cartes. Modifiable aussi en jeu dans Options > PARAMÈTRES PC.",
+        "texture_quality": "Basse arrête de charger les versions haute résolution des textures : surfaces plus floues, environ 200 Mo de mémoire vidéo en moins et moins de lectures du disque. Aide les cartes de 2 Go et les disques lents ; le mode mémoire vidéo ne l'active pas tout seul. Modifiable aussi en jeu dans Options > PARAMÈTRES PC.",
+        "detail_distance": "Jusqu'à quelle distance les objets et personnages gardent leurs modèles détaillés au lieu de passer à des versions plus simples. 100 % : la distance du jeu. Plus haut rend le décor lointain plus détaillé et coûte un peu de FPS. Modifiable aussi en jeu dans Options > PARAMÈTRES PC.",
     },
     "de": {
         "upscaler": "Zeichnet die Szene kleiner und skaliert sie auf den Bildschirm (FSR 3, DLSS auf NVIDIA-RTX-Karten, XeSS oder TAA). Aus: native Größe.",
@@ -2063,6 +2089,8 @@ INFO_TEXT = {
         "extra_shadows": "Molotow-Cocktails, brennende Fässer, Kerosinlaternen und Werkbankleuchten werfen Schatten auf Figuren und Szenerie. Nicht der PS4-Look, und in Szenen mit mehreren dieser Lichter kann es etwas mehr GPU-Last kosten. Auch in Optionen > PC SETTINGS im Spiel.",
         "vram": "Für Grafikkarten mit 2 oder 3 GB. Verbraucht weniger Videospeicher: kleinere Reserven, alte Texturen werden früher verworfen, und wenn die Karte voll ist, landen Daten im Systemspeicher, statt das Spiel zu beenden. Automatisch schaltet ihn bei Karten bis 3 GB selbst ein. 2-3 GB entfernt auch das Häkchen bei den PS4-Pro-Schatten. Am besten mit 1280x720 oder 1600x900 (oder einem Upscaler). Gespeicherte Shader werden außerdem erst geladen, wenn das Spiel sie braucht, statt alle beim Start: viel weniger RAM.",
         "aniso": "Hält Texturen auf schräg gesehenen Flächen scharf, etwa auf Böden, Straßen und Wänden. Aus: die eigene Filterung des Spiels. 16x ist am schärfsten und kostet auf den meisten Karten wenig GPU-Leistung. Auch während des Spiels änderbar unter Optionen > PC-EINSTELLUNGEN.",
+        "texture_quality": "Niedrig lädt die hochauflösenden Texturen nicht mehr: unschärfere Oberflächen, etwa 200 MB weniger Videospeicher und weniger Festplattenzugriffe. Hilft bei 2-GB-Karten und langsamen Festplatten; der Videospeicher-Modus schaltet sie nicht von selbst ein. Auch während des Spiels änderbar unter Optionen > PC-EINSTELLUNGEN.",
+        "detail_distance": "Bis zu welcher Entfernung Objekte und Figuren ihre detaillierten Modelle behalten, statt auf einfachere umzuschalten. 100 %: die Distanz des Spiels. Höher macht die entfernte Umgebung detaillierter und kostet etwas FPS. Auch während des Spiels änderbar unter Optionen > PC-EINSTELLUNGEN.",
     },
     "it": {
         "upscaler": "Disegna la scena più piccola e la ingrandisce sullo schermo (FSR 3, DLSS sulle schede NVIDIA RTX, XeSS o TAA). Disattivato: dimensione nativa.",
@@ -2080,6 +2108,8 @@ INFO_TEXT = {
         "extra_shadows": "Molotov, barili in fiamme, lanterne a cherosene e lampade da banco proiettano ombre su personaggi e scenario. Non è l'aspetto PS4 e in scene con più di queste luci può costare più GPU. Anche in Opzioni > PC SETTINGS nel gioco.",
         "vram": "Per schede video da 2 o 3 GB. Usa meno memoria video: riserve più piccole, texture vecchie scartate prima e, quando la scheda è piena, i dati vanno nella memoria di sistema invece di chiudere il gioco. Automatico la attiva da solo sulle schede fino a 3 GB. Scegliere 2-3 GB toglie anche la spunta alle ombre PS4 Pro. Abbinala a 1280x720 o 1600x900 (o a un upscaler). Carica inoltre gli shader salvati solo quando servono al gioco, invece di tutti all'avvio: molta meno RAM.",
         "aniso": "Mantiene nitide le texture su superfici viste di sbieco, come pavimenti, strade e muri. Disattivato: il filtraggio del gioco. 16x è la più nitida e costa poca GPU sulla maggior parte delle schede. Si può cambiare anche durante il gioco in Opzioni > IMPOSTAZIONI PC.",
+        "texture_quality": "Bassa smette di caricare le versioni ad alta risoluzione delle texture: superfici più sfocate, circa 200 MB in meno di memoria video e meno letture dal disco. Aiuta le schede da 2 GB e i dischi lenti; la modalità memoria video non la attiva da sola. Si può cambiare anche durante il gioco in Opzioni > IMPOSTAZIONI PC.",
+        "detail_distance": "Fino a che distanza oggetti e personaggi mantengono i modelli dettagliati invece di passare a versioni più semplici. 100%: la distanza del gioco. Valori più alti rendono l'ambientazione lontana più dettagliata e costano un po' di FPS. Si può cambiare anche durante il gioco in Opzioni > IMPOSTAZIONI PC.",
     },
     "pl": {
         "upscaler": "Rysuje scenę w mniejszym rozmiarze i skaluje ją do ekranu (FSR 3, DLSS na kartach NVIDIA RTX, XeSS lub TAA). Wyłączone: rozmiar natywny.",
@@ -2097,6 +2127,8 @@ INFO_TEXT = {
         "extra_shadows": "Koktajle Mołotowa, płonące beczki, lampy naftowe i lampy warsztatowe rzucają cienie na postacie i scenerię. To nie wygląd z PS4, a w scenach z kilkoma takimi światłami może kosztować więcej GPU. Także w Opcje > PC SETTINGS w grze.",
         "vram": "Dla kart graficznych z 2 lub 3 GB. Zużywa mniej pamięci wideo: mniejsze rezerwy, stare tekstury zwalniane wcześniej, a gdy karta jest pełna, dane trafiają do pamięci systemowej zamiast zamykać grę. Automatycznie włącza się sam na kartach do 3 GB. Wybór 2-3 GB odznacza też cienie z PS4 Pro. Łącz z 1280x720 lub 1600x900 (albo upscalerem). Wczytuje też zapisane shadery dopiero, gdy gra ich potrzebuje, zamiast wszystkich przy starcie: dużo mniej RAM.",
         "aniso": "Utrzymuje ostre tekstury na powierzchniach widzianych pod kątem, np. podłogach, drogach i ścianach. Wyłączone: własne filtrowanie gry. 16x jest najostrzejsze i zużywa mało GPU na większości kart. Można to zmienić także w trakcie gry w Opcje > USTAWIENIA PC.",
+        "texture_quality": "Niska przestaje wczytywać wersje tekstur w wysokiej rozdzielczości: bardziej rozmyte powierzchnie, około 200 MB mniej pamięci wideo i mniej odczytów z dysku. Pomaga kartom 2 GB i wolnym dyskom; tryb pamięci wideo sam jej nie włącza. Można to zmienić także w trakcie gry w Opcje > USTAWIENIA PC.",
+        "detail_distance": "Jak daleko obiekty i postacie zachowują szczegółowe modele zamiast przełączać się na prostsze. 100%: odległość samej gry. Wyższa wartość sprawia, że odległa sceneria jest bardziej szczegółowa, ale kosztuje trochę FPS. Można to zmienić także w trakcie gry w Opcje > USTAWIENIA PC.",
     },
     "ru": {
         "upscaler": "Рисует сцену в меньшем размере и масштабирует её до экрана (FSR 3, DLSS на картах NVIDIA RTX, XeSS или TAA). Выкл.: родной размер.",
@@ -2114,6 +2146,8 @@ INFO_TEXT = {
         "extra_shadows": "Коктейли Молотова, горящие бочки, керосиновые фонари и лампы на верстаках отбрасывают тени на персонажей и окружение. Это не вид PS4, и в сценах с несколькими такими источниками нагрузка на GPU может быть выше. Также в Настройки > PC SETTINGS в игре.",
         "vram": "Для видеокарт с 2 или 3 ГБ. Расходует меньше видеопамяти: меньшие резервы, старые текстуры выгружаются раньше, а когда память карты заполнена, данные уходят в системную память вместо закрытия игры. «Автоматически» включает режим сам на картах до 3 ГБ. Выбор 2-3 ГБ также снимает флажок теней PS4 Pro. Сочетайте с 1280x720 или 1600x900 (или с апскейлером). Также загружает сохранённые шейдеры только когда они нужны игре, а не все при запуске: намного меньше ОЗУ.",
         "aniso": "Делает текстуры четкими на поверхностях, которые видны под углом, например на полу, дорогах и стенах. Выкл.: фильтрация самой игры. 16x — самая четкая, и на большинстве видеокарт почти не нагружает GPU. Можно изменить и во время игры: Настройки > НАСТРОЙКИ ПК.",
+        "texture_quality": "«Низкое» перестаёт загружать высококачественные версии текстур: поверхности становятся размытее, видеопамяти на около 200 МБ меньше и меньше обращений к диску. Помогает картам с 2 ГБ и медленным дискам; режим видеопамяти сам его не включает. Можно изменить и во время игры: Настройки > НАСТРОЙКИ ПК.",
+        "detail_distance": "На каком расстоянии объекты и персонажи сохраняют детальные модели, а не переключаются на более простые. 100%: расстояние самой игры. Выше — дальний план детальнее, но немного снижает FPS. Можно изменить и во время игры: Настройки > НАСТРОЙКИ ПК.",
     },
     "ja": {
         "upscaler": "シーンを小さく描画して画面サイズに拡大します（FSR 3、NVIDIA RTXカードのDLSS、XeSS、またはTAA）。オフ：ネイティブサイズ。",
@@ -2131,6 +2165,8 @@ INFO_TEXT = {
         "extra_shadows": "火炎瓶、燃えるドラム缶、灯油ランプ、作業台のライトがキャラクターと背景に影を落とします。PS4の見た目とは異なり、これらの光が複数ある場面ではGPU負荷が増えることがあります。ゲーム内のオプション > PC SETTINGSにもあります。",
         "vram": "2〜3 GBのグラフィックカード向けです。ビデオメモリの使用量を減らします：予約領域を小さくし、古いテクスチャを早めに解放し、カードがいっぱいになったらゲームを終了せずにデータをシステムメモリに置きます。「自動」は3 GB以下のカードで自動的にオンになります。2〜3 GBを選ぶとPS4 Proの影のチェックも外れます。1280x720か1600x900（またはアップスケーラー）と組み合わせてください。また、保存済みのシェーダーを起動時にすべてではなく、ゲームが必要としたときに読み込みます：RAMの使用量が大きく減ります。",
         "aniso": "床や道路、壁など斜めから見える面のテクスチャを鮮明に保ちます。オフ：ゲーム自身のフィルタリング。16xが最も鮮明で、多くのグラフィックカードでGPUへの負荷はわずかです。プレイ中も「オプション > PC設定」から変更できます。",
+        "texture_quality": "「低」は高解像度版のテクスチャの読み込みをやめます：表面はぼやけ、ビデオメモリが約200 MB減り、ディスクの読み込みも減ります。2 GBのカードや遅いディスクに役立ちます。ビデオメモリモードでは自動的にオンになりません。プレイ中も「オプション > PC設定」から変更できます。",
+        "detail_distance": "オブジェクトやキャラクターが、簡略版に切り替わらずに詳細なモデルを保つ距離です。100%：ゲーム標準の距離。上げると遠景がより詳細になり、FPSが少し下がります。プレイ中も「オプション > PC設定」から変更できます。",
     },
 }
 for _code, (_names, _info) in VSYNC_TEXT.items():
@@ -3260,7 +3296,7 @@ class PadView:
 
 
 class Launcher(tk.Tk):
-    WIDTH, HEIGHT = 1180, 770   # room for Video memory (14 Nov), the light beams (24 Nov), anisotropic filtering (25 Nov) and the extra shadows (29 Nov 2026)
+    WIDTH, HEIGHT = 1180, 818   # room for Video memory (14 Nov), the light beams (24 Nov), anisotropic filtering (25 Nov), the extra shadows and the texture quality and detail distance (29 Nov 2026)
 
     def __init__(self, seconds=0):
         # Its own taskbar entry and icon, not those of pythonw.exe (a Windows thing: on Linux the
@@ -3401,12 +3437,22 @@ class Launcher(tk.Tk):
         self.aniso = self.choice(panel, row + 10, self.t("aniso"), list(self.aniso_labels),
                                  key_for(self.aniso_labels, ini.get("anisotropic_filter"), self.t("aniso_off")))
         self.info(panel, row + 10, "aniso")
+        self.texture_labels = {self.t("texture_high"): "high", self.t("texture_low"): "low"}
+        self.texture_quality = self.choice(panel, row + 11, self.t("texture_quality"), list(self.texture_labels),
+                                           key_for(self.texture_labels, ini.get("texture_quality"),
+                                                   self.t("texture_high")))
+        self.info(panel, row + 11, "texture_quality")
+        self.detail_labels = {self.t("detail_default"): "100", **{d + "%": d for d in DETAIL_DISTANCES}}
+        self.detail_distance = self.choice(panel, row + 12, self.t("detail_distance"), list(self.detail_labels),
+                                           key_for(self.detail_labels, ini.get("fade_distance"),
+                                                   self.t("detail_default")))
+        self.info(panel, row + 12, "detail_distance")
         self.info(panel, row + 3, "upscaler")
         self.info(panel, row + 4, "quality")
         self.info(panel, row + 5, "vsync")
         self.info(panel, row + 7, "ambient_half")
         self.info(panel, row + 8, "quarter_depth")
-        row = self.section(panel, row + 11, self.t("game"))
+        row = self.section(panel, row + 13, self.t("game"))
         self.post_off = post_effects_off(ini, switches)
         if "post_effects_off" not in ini:    # once, from the old motion blur switch
             write_ini({"post_effects_off": ",".join(n for n in POST_EFFECTS if n in self.post_off) or "none"})
@@ -3566,6 +3612,8 @@ class Launcher(tk.Tk):
                    "fps_limit": self.fps.get(), "upscaler": self.upscaler_labels[self.upscaler.get()],
                    "preset": self.preset_labels[self.preset.get()], **self.vsync_ini(),
                    "anisotropic_filter": self.aniso_labels[self.aniso.get()],
+                   "texture_quality": self.texture_labels[self.texture_quality.get()],
+                   "fade_distance": self.detail_labels[self.detail_distance.get()],
                    "show_fps": int(self.show_fps.get()), "fire_shadows": int(self.extra_shadows.get()),
                    "system_language": self.system_labels[self.system_language.get()]})
         SWITCHES.write_text(json.dumps({**self.switches(), "ui_language": self.language, "folders": self.folders,

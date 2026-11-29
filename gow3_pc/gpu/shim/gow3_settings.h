@@ -158,9 +158,13 @@ struct Values {
     /// two SDL gamepad button names ("lefttrigger"/"righttrigger" for the triggers) joined by
     /// '+'; and the keyboard key that opens the menu (SDL key name). Guarded by ControlsMutex().
     std::string menu_pad = "lefttrigger+rightstick", menu_key = "Insert";
-    /// The game's own draw distances in percent (src/runtime_gamesettings.c, not located yet):
-    /// object fade distance, sun and point/spot light shadow distances.
+    /// The game's own draw distances in percent (src/runtime_gamesettings.c): fade_distance is the
+    /// object detail distance (the game's foreground LOD distance scale, 100-400%); the sun and
+    /// point/spot light shadow distances are not located in this game.
     std::atomic<int> fade_distance{100}, sun_shadow_distance{100}, light_shadow_distance{100};
+    /// 29 Nov 2026: texture quality (texture_quality=high|low): 1 = low, the game's texture
+    /// streaming paused (no high mips, ~200 MiB less video memory; src/runtime_gamesettings.c).
+    std::atomic<int> texture_quality{0};
 
     /// Startup settings for the explicit GOW3_RENDER_RES compatibility patch only.
     int startup_preset = NativeAA;

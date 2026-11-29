@@ -124,6 +124,10 @@ void Set(Values& v, const std::string& key, const std::string& value) {
         v.fade_distance = std::clamp(i, 100, 400);
         return;
     }
+    if (key == "texture_quality") {
+        v.texture_quality = value == "low" || value == "1" ? 1 : 0;
+        return;
+    }
     if (key == "sun_shadow_distance" || key == "light_shadow_distance") {
         (key == "sun_shadow_distance" ? v.sun_shadow_distance : v.light_shadow_distance) = std::clamp(i, 100, 300);
         return;
@@ -314,7 +318,8 @@ void Load() {
         {"GOW3_ASYNC_SHADERS", "async_shaders"},      {"GOW3_DEFERRED_READBACK", "deferred_readback"},
         {"GOW3_STALE_READBACK", "stale_readback"},     {"GOW3_FSR1", "fsr1"},
         {"GOW3_RCAS", "rcas"},                        {"GOW3_FRAMES_AHEAD", "frames_queued"},
-        {"GOW3_ANISOTROPIC_FILTER", "anisotropic_filter"},
+        {"GOW3_ANISOTROPIC_FILTER", "anisotropic_filter"}, {"GOW3_TEXTURE_QUALITY", "texture_quality"},
+        {"GOW3_DETAIL_DISTANCE", "fade_distance"},
         {"GOW3_PAD_MAP", "pad_map"},                  {"GOW3_KEY_MAP", "key_map"},
         {"GOW3_MOUSE_MAP", "mouse_map"},              {"GOW3_MOUSE", "mouse"},
         {"GOW3_MOUSE_SENS", "mouse_sens"},            {"GOW3_MOUSE_INVERT", "mouse_invert"},
@@ -533,6 +538,7 @@ KeyValues Current() {
     Append(text, "menu_shortcut=%s\n", shortcuts[std::clamp(v.menu_shortcut.load(), 0, 3)]);
     Append(text, "fade_distance=%d\nsun_shadow_distance=%d\nlight_shadow_distance=%d\n", v.fade_distance.load(),
            v.sun_shadow_distance.load(), v.light_shadow_distance.load());
+    Append(text, "texture_quality=%s\n", v.texture_quality == 1 ? "low" : "high");
     Append(text, "mouse=%d\nmouse_sens=%.2f\nmouse_invert=%d\nprompts=%s\nstick_speed=%.2f\n",
            int(v.mouse.load()), v.mouse_sens.load(), int(v.mouse_invert.load()), PromptsName(v.prompts),
            v.stick_speed.load());
@@ -673,6 +679,10 @@ extern "C" int gow3gpu_settings_fade_distance(void) {
     return Gow3Settings::Get().fade_distance;
 }
 
+extern "C" int gow3gpu_settings_texture_quality(void) {
+    return Gow3Settings::Get().texture_quality.load(std::memory_order_relaxed);
+}
+
 extern "C" int gow3gpu_settings_sun_shadow_distance(void) {
     return Gow3Settings::Get().sun_shadow_distance;
 }
@@ -723,6 +733,8 @@ extern "C" int gow3gpu_pc_setting(int setting) {
     case GOW3_PC_ANTI_ALIASING: return AntiAliasingIndex();
     case GOW3_PC_SHARPENING: return s.rcas_strength;
     case GOW3_PC_FIRE_SHADOWS: return s.fire_shadows.load();
+    case GOW3_PC_TEXTURE_QUALITY: return s.texture_quality == 1 ? 0 : 1; // Low, High
+    case GOW3_PC_DETAIL_DISTANCE: return s.fade_distance;
     case GOW3_PC_PERF_OVERLAY: return s.show_fps ? 1 : 0;
     case GOW3_PC_MOUSE_SENS: return Percent(s.mouse_sens);
     case GOW3_PC_MOUSE_AIM_SENS: return Percent(s.mouse_aim_sens);
@@ -760,6 +772,10 @@ extern "C" const char* gow3gpu_pc_setting_choice(int setting, int index) {
     if (setting == GOW3_PC_FPS_LIMIT) {
         static const char* const names[] = {"30", "40", "45", "50", "55", "60", "75", "90", "100", "120"};
         static_assert(std::size(names) == G::FpsLimits.size());
+        return index >= 0 && index < int(std::size(names)) ? names[index] : nullptr;
+    }
+    if (setting == GOW3_PC_TEXTURE_QUALITY) {
+        static const char* const names[] = {"Low", "High"};
         return index >= 0 && index < int(std::size(names)) ? names[index] : nullptr;
     }
     if (setting == GOW3_PC_ANISOTROPIC_FILTER) {
@@ -800,6 +816,8 @@ extern "C" void gow3gpu_pc_setting_set(int setting, int value) {
     }
     case GOW3_PC_SHARPENING: s.rcas_strength = std::clamp(value, 0, 100); break;
     case GOW3_PC_FIRE_SHADOWS: s.fire_shadows = value == 1; break;
+    case GOW3_PC_TEXTURE_QUALITY: s.texture_quality = value == 0 ? 1 : 0; break;
+    case GOW3_PC_DETAIL_DISTANCE: s.fade_distance = std::clamp(value, 100, 400); break;
     case GOW3_PC_PERF_OVERLAY: s.show_fps = value != 0; break;
     case GOW3_PC_MOUSE_SENS: s.mouse_sens = std::clamp(value, 10, 500) / 100.0f; controls = true; break;
     case GOW3_PC_MOUSE_AIM_SENS: s.mouse_aim_sens = std::clamp(value, 10, 500) / 100.0f; controls = true; break;

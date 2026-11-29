@@ -924,11 +924,11 @@ static void sample_host(PadData *d) {
     SDL_Gamepad *g=current_gamepad();
     prompt_activity.keyboard=prompt_activity.gamepad=0;
     runtime_menu_exit_tick();
+    runtime_gamesettings_tick(); /* before the overlay check: its sliders apply while it is open */
     if (gow3gpu_overlay_captures_input()) return; /* settings menu open: neutral input */
     const bool *k=SDL_WasInit(SDL_INIT_VIDEO) ? SDL_GetKeyboardState(NULL) : NULL;
     bool walk_held=false;
     sync_controls();
-    runtime_gamesettings_tick();
     publish_pad_prompts(g);
     int keyboard_used=0, gamepad_used=0;
     if (g) {

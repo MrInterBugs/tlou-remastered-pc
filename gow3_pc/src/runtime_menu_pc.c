@@ -79,14 +79,46 @@ static const char *const post_texts[][POST_TEXT_COUNT] = {
 };
 _Static_assert(sizeof(post_texts) / sizeof(post_texts[0]) == LANGUAGE_COUNT, "a post-processing text per language");
 
+/* The quality rows (29 Nov 2026, src/runtime_gamesettings.h): texture quality and its values
+ * (Low, High), and the object detail distance, in the order of languages[] (characters checked
+ * against each language's text1/<N>.common of update 1.11). */
+enum { QUALITY_TEXT_TEXTURES, QUALITY_TEXT_DETAIL, QUALITY_TEXT_LOW, QUALITY_TEXT_HIGH, QUALITY_TEXT_COUNT };
+static const char *const quality_texts[][QUALITY_TEXT_COUNT] = {
+    {"TEXTURE QUALITY", "OBJECT DETAIL DISTANCE", "Low", "High"},
+    {"QUALITÉ DES TEXTURES", "DISTANCE DES DÉTAILS", "Basse", "Élevée"},
+    {"QUALITÀ TEXTURE", "DISTANZA DETTAGLI OGGETTI", "Bassa", "Alta"},
+    {"TEXTURQUALITÄT", "DETAILDISTANZ DER OBJEKTE", "Niedrig", "Hoch"},
+    {"CALIDAD DE TEXTURAS", "DISTANCIA DE DETALLE", "Baja", "Alta"},
+    {"TEXTURE QUALITY", "OBJECT DETAIL DISTANCE", "Low", "High"},
+    {"TEKSTURKVALITET", "DETALJEAFSTAND FOR OBJEKTER", "Lav", "Høj"},
+    {"QUALIDADE DAS TEXTURAS", "DISTÂNCIA DE DETALHE", "Baixa", "Alta"},
+    {"TEXTUURKWALITEIT", "DETAILAFSTAND VAN OBJECTEN", "Laag", "Hoog"},
+    {"テクスチャ品質", "オブジェクトの詳細距離", "低", "高"},
+    {"텍스처 품질", "사물 디테일 거리", "낮음", "높음"},
+    {"TEKSTUURIEN LAATU", "YKSITYISKOHTIEN ETÄISYYS", "Matala", "Korkea"},
+    {"TEKSTURKVALITET", "DETALJAVSTAND FOR OBJEKTER", "Lav", "Høy"},
+    {"TEXTURKVALITET", "DETALJAVSTÅND FÖR OBJEKT", "Låg", "Hög"},
+    {"材質品質", "物件細節距離", "低", "高"},
+    {"КАЧЕСТВО ТЕКСТУР", "ДАЛЬНОСТЬ ДЕТАЛИЗАЦИИ", "Низкое", "Высокое"},
+    {"JAKOŚĆ TEKSTUR", "ZASIĘG SZCZEGÓŁÓW OBIEKTÓW", "Niska", "Wysoka"},
+    {"CALIDAD DE TEXTURAS", "DISTANCIA DE DETALLE", "Baja", "Alta"},
+    {"QUALIDADE DAS TEXTURAS", "DISTÂNCIA DE DETALHES", "Baixa", "Alta"},
+    {"ΠΟΙΟΤΗΤΑ ΥΦΩΝ", "ΑΠΟΣΤΑΣΗ ΛΕΠΤΟΜΕΡΕΙΩΝ", "Χαμηλή", "Υψηλή"},
+    {"KVALITA TEXTUR", "VZDÁLENOST DETAILŮ OBJEKTŮ", "Nízká", "Vysoká"},
+    {"DOKU KALİTESİ", "NESNE DETAY MESAFESİ", "Düşük", "Yüksek"},
+};
+_Static_assert(sizeof(quality_texts) / sizeof(quality_texts[0]) == LANGUAGE_COUNT, "a quality text per language");
+
 /* A row's name from post_texts. */
 #define POST_NAME 0x100
+/* A row's name from quality_texts. */
+#define QUALITY_NAME 0x200
 /* Sliders: the setting in percent, from min to max in steps of step. */
 typedef struct {
     Gow3PcRowKind kind;
     int setting; /* GOW3_PC_* (gow3gpu.h), MORE_SETTINGS, or unused */
     uint32_t game_text; /* a header's label */
-    int text; /* TEXT_*: the row's name; POST_NAME + n: post_texts[][n] */
+    int text; /* TEXT_*: the row's name; POST_NAME + n: post_texts[][n]; QUALITY_NAME + n: quality_texts[][n] */
     int min, max, step;
 } RowDef;
 static const RowDef defs[] = {
@@ -96,6 +128,8 @@ static const RowDef defs[] = {
     {GOW3_PC_ROW_LIST, GOW3_PC_FPS_LIMIT, 0, TEXT_FPS_LIMIT, 0, 0, 0},
     {GOW3_PC_ROW_LIST, GOW3_PC_ANTI_ALIASING, 0, TEXT_ANTI_ALIASING, 0, 0, 0},
     {GOW3_PC_ROW_LIST, GOW3_PC_ANISOTROPIC_FILTER, 0, TEXT_ANISOTROPIC, 0, 0, 0},
+    {GOW3_PC_ROW_LIST, GOW3_PC_TEXTURE_QUALITY, 0, QUALITY_NAME + QUALITY_TEXT_TEXTURES, 0, 0, 0},
+    {GOW3_PC_ROW_SLIDER, GOW3_PC_DETAIL_DISTANCE, 0, QUALITY_NAME + QUALITY_TEXT_DETAIL, 100, 400, 25},
     {GOW3_PC_ROW_SLIDER, GOW3_PC_SHARPENING, 0, TEXT_SHARPENING, 0, 100, 5},
     {GOW3_PC_ROW_TOGGLE, GOW3_PC_PERF_OVERLAY, 0, TEXT_PERF_OVERLAY, 0, 0, 0},
     {GOW3_PC_ROW_TOGGLE, GOW3_PC_FIRE_SHADOWS, 0, TEXT_FIRE_SHADOWS, 0, 0, 0},
@@ -182,6 +216,7 @@ const char *runtime_menu_pc_text(Gow3TextLookup lookup, void *table, uint32_t si
     if (sid < GOW3_MENU_PC_ROW_LABEL || sid >= GOW3_MENU_PC_ROW_LABEL + ROW_COUNT) return NULL;
     const RowDef *def = &defs[sid - GOW3_MENU_PC_ROW_LABEL];
     if (def->text == TEXT_NONE) return NULL;
+    if (def->text >= QUALITY_NAME) return quality_texts[language][def->text - QUALITY_NAME];
     if (def->text >= POST_NAME) return post_texts[language][def->text - POST_NAME];
     return languages[language].texts[def->text];
 }
@@ -216,6 +251,10 @@ static ABI const char *list_label(void *self, int index) {
     if (setting == GOW3_PC_DISPLAY_MODE) {
         const int language = atomic_load(&last_language);
         return index >= 0 && index < 3 ? languages[language].texts[TEXT_WINDOWED + index] : "";
+    }
+    if (setting == GOW3_PC_TEXTURE_QUALITY) {
+        const int language = atomic_load(&last_language);
+        return index >= 0 && index < 2 ? quality_texts[language][QUALITY_TEXT_LOW + index] : "";
     }
     /* Anti-aliasing and anisotropic filtering off: the game's own Off ("Desligado"). */
     void *table = atomic_load(&last_table);

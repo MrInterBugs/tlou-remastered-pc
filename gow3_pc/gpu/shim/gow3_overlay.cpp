@@ -497,18 +497,20 @@ void ImageTab() {
         ImGui::EndDisabled();
         ImGui::EndTable();
     }
-    ImGui::SeparatorText("Draw distance (experimental)");
-    if (BeginRows("##draw_distance")) {
+    ImGui::SeparatorText("Game quality");
+    if (BeginRows("##game_quality")) {
         if (!runtime_gamesettings_active()) {
-            InfoRow("Draw distances", "Not available in this game yet");
+            InfoRow("Quality options", "Not available with this game version");
         }
         ImGui::BeginDisabled(!runtime_gamesettings_active());
-        SliderRow("Object fade distance", s.fade_distance, 100, 400, "%d%%",
-                  "How far away objects and details fade in (100% = the game's own). Higher costs some FPS.");
-        SliderRow("Sun shadow distance", s.sun_shadow_distance, 100, 300, "%d%%",
-                  "How far the sun's shadows reach (100% = the game's 40 m).");
-        SliderRow("Light shadow distance", s.light_shadow_distance, 100, 300, "%d%%",
-                  "How far shadows of lamps and torches reach (100% = the game's 40 m).");
+        static const char* const texture_labels[] = {"High (the game's own)", "Low"};
+        static const int texture_values[] = {0, 1};
+        ChoiceRow("Texture quality", s.texture_quality, texture_labels, texture_values, 2,
+                  "Low stops loading the textures' high-resolution versions: blurrier surfaces, about "
+                  "200 MB less video memory and less disk reading. For 2 GB cards and slow disks.");
+        SliderRow("Object detail distance", s.fade_distance, 100, 400, "%d%%",
+                  "How far away objects and characters keep their detailed models (100% = the game's "
+                  "own). Higher costs some FPS.");
         ImGui::EndDisabled();
         ImGui::EndTable();
     }
