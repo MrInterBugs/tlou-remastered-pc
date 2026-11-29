@@ -1,11 +1,12 @@
 """Points a Linux binary's newer libm math symbols at their first glibc version.
 
-usage: glibc_floor.py <max glibc, e.g. 2.41> <ELF file>...
+usage: glibc_floor.py <max glibc, e.g. 2.39> <ELF file>...
 
 glibc 2.43 and 2.44 gave sqrtf, asinf, atan2f, sinh, ... new symbol versions; a program built
-against them asks for GLIBC_2.43/2.44 and cannot start on an older system (SteamOS). glibc keeps
-the x86-64 originals (GLIBC_2.2.5), so the requirement on a newer version is rewritten in place,
-in .gnu.version_r, to GLIBC_2.2.5: every symbol that used it then binds to the original.
+against them asks for GLIBC_2.43/2.44 and cannot start on an older system (SteamOS, Ubuntu
+24.04). glibc keeps the x86-64 originals (GLIBC_2.2.5), so the requirement on a newer version is
+rewritten in place, in .gnu.version_r, to GLIBC_2.2.5: every symbol that used it then binds to
+the original.
 A newer version is only rewritten when all its symbols are libm functions of x86-64's first glibc
 (MATH below); anything else stops the package (tools/package_linux.sh).
 """
