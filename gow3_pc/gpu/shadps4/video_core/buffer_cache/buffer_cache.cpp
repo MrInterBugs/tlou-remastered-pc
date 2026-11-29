@@ -27,6 +27,7 @@
 #include "video_core/amdgpu/pm4_cmds.h"
 #include "video_core/buffer_cache/buffer.h"
 #include "video_core/buffer_cache/buffer_cache.h"
+#include "video_core/amdgpu/gow3_phase0.h"
 #include "video_core/buffer_cache/memory_tracker.h"
 #include "video_core/renderer_vulkan/vk_gpu_profiler.h"
 #include "video_core/renderer_vulkan/vk_graphics_pipeline.h"
@@ -5291,6 +5292,7 @@ int BufferCache::UseArenaForStatic(VAddr device_addr, u32 size) {
 
 std::pair<const Buffer*, u64> BufferCache::ObtainBuffer(VAddr device_addr, u32 size,
                                                         bool is_written, bool is_texel_buffer) {
+    Gow3Phase0::NoteRange(device_addr, size, is_written ? Gow3Phase0::BufferWrite : Gow3Phase0::BufferRead);
     texture_cache.ResolveReadbacks(device_addr, size, true, ReadbackSource::BufferObtain);
     g_obtained_static = false;
     const bool stats = BufferStatsEnabled();

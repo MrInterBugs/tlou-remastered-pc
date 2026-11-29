@@ -37,6 +37,7 @@
 #include "video_core/renderer_vulkan/vk_instance.h"
 #include "video_core/renderer_vulkan/vk_pipeline_cache.h"
 #include "video_core/renderer_vulkan/vk_rasterizer.h"
+#include "video_core/amdgpu/gow3_phase0.h"
 #include "video_core/renderer_vulkan/vk_gpu_profiler.h"
 #include "gow3_threads.h"
 #include "video_core/renderer_vulkan/vk_runtime.h"
@@ -1846,6 +1847,10 @@ void Rasterizer::CollectRingBindings(const Shader::Info& stage, const PreparedDr
             buffer_cache.IsRegionGpuModified(address, size) || PendingWriteOverlaps(address, size)) {
             continue;
         }
+        Gow3Phase0::NoteRange(address, size, Gow3Phase0::ConstantCopy);
+        if (Gow3Phase0::On()) {
+            Gow3Stats::constant_copy_bytes.fetch_add(size, std::memory_order_relaxed);
+        }
         copy(index, nullptr, address, size);
     }
 }
@@ -2019,12 +2024,65 @@ bool Rasterizer::RunInOrder(OrderedTask task, const void* data, u32 size, u64 to
     return true;
 }
 
+// gow3 28 Nov 2026 diagnostics (GOW3_STAGEB_PHASES=1, printed with the GOW3_FRAME_STATS
+// "Draw pipe" line): where stage B's cycles go, to split it between two threads.
+namespace {
+struct StageBPhases {
+    enum : u32 { Task, Special, Draw, DrawBind, Dispatch, DispatchBind, Indirect, BufferBind, BarrierTrack, Count };
+    alignas(64) std::array<std::atomic<u64>, Count> cycles{};
+    std::array<std::atomic<u64>, Count> counts{};
+    /// Tasks by function: a few slots, first come (stage B only writes them).
+    static constexpr u32 TaskSlots = 24;
+    std::array<std::atomic<u64>, TaskSlots> task_fn{}, task_cycles{}, task_counts{};
+    void AddTask(u64 fn, u64 spent) {
+        for (u32 i = 0; i < TaskSlots; ++i) {
+            u64 seen = task_fn[i].load(std::memory_order_relaxed);
+            if (seen == 0) {
+                task_fn[i].store(fn, std::memory_order_relaxed);
+                seen = fn;
+            }
+            if (seen == fn) {
+                task_cycles[i].fetch_add(spent, std::memory_order_relaxed);
+                task_counts[i].fetch_add(1, std::memory_order_relaxed);
+                return;
+            }
+        }
+    }
+};
+StageBPhases g_phases;
+bool StageBPhasesOn() {
+    static const bool on = [] {
+        const char* env = std::getenv("GOW3_STAGEB_PHASES");
+        return env && env[0] == '1';
+    }();
+    return on;
+}
+struct PhaseTimer {
+    u32 phase;
+    u64 start;
+    explicit PhaseTimer(u32 phase_) : phase{phase_}, start{StageBPhasesOn() ? __rdtsc() : 0} {}
+    ~PhaseTimer() {
+        if (start) {
+            g_phases.cycles[phase].fetch_add(__rdtsc() - start, std::memory_order_relaxed);
+            g_phases.counts[phase].fetch_add(1, std::memory_order_relaxed);
+        }
+    }
+};
+} // namespace
+
 void Rasterizer::RunDrawPacket(void* context, const u8* data, u32 size) {
     auto& self = *static_cast<Rasterizer*>(context);
     if (*reinterpret_cast<const PacketKind*>(data) == PacketKind::Task) {
         const auto& task = *reinterpret_cast<const TaskPacket*>(data);
         g_wait_owner = reinterpret_cast<const void*>(task.task);
+        const u64 task_start = StageBPhasesOn() ? __rdtsc() : 0;
         task.task(self, data + sizeof(TaskPacket));
+        if (task_start) {
+            const u64 spent = __rdtsc() - task_start;
+            g_phases.cycles[StageBPhases::Task].fetch_add(spent, std::memory_order_relaxed);
+            g_phases.counts[StageBPhases::Task].fetch_add(1, std::memory_order_relaxed);
+            g_phases.AddTask(reinterpret_cast<u64>(task.task), spent);
+        }
         g_wait_owner = nullptr;
         return;
     }
@@ -2130,6 +2188,11 @@ void Rasterizer::RunDrawPacket(void* context, const u8* data, u32 size) {
     stage_regs = &regs;
     self.pipe_cb_extent = packet.cb_extent;
     self.pipe_db_extent = packet.db_extent;
+    const u32 phase = packet.kind == PacketKind::Special ? StageBPhases::Special
+                      : cs                                ? StageBPhases::Dispatch
+                      : indirect                          ? StageBPhases::Indirect
+                                                          : StageBPhases::Draw;
+    PhaseTimer phase_timer{phase};
     if (packet.kind == PacketKind::Special) {
         // A draw FilterDraw handles (fast clear elimination, resolve, depth copy, skip).
         FrameCapture::Poll();
@@ -2212,6 +2275,29 @@ void Rasterizer::PrintPipeStats() {
         }
     }
     std::printf("\n");
+    if (StageBPhasesOn()) {
+        static constexpr const char* names[] = {"tasks", "special", "draws", "draw binds",
+                                                "dispatches", "dispatch binds", "indirect",
+                                                "buffer binds (all)", "barrier tracking (resets)"};
+        std::printf("  stage B phases (%% of time, count/s, us each):");
+        for (u32 i = 0; i < StageBPhases::Count; ++i) {
+            const u64 c = g_phases.cycles[i].exchange(0, std::memory_order_relaxed);
+            const u64 n = g_phases.counts[i].exchange(0, std::memory_order_relaxed);
+            const double us = n ? c / double(n) / (cycles / seconds / 1e6) : 0.0;
+            std::printf(" %s %.1f%% %.0f/s %.2fus;", names[i], 100.0 * c / cycles, n / seconds, us);
+        }
+        std::printf("\n  stage B tasks (exe offset, %% of time, count/s):");
+        for (u32 i = 0; i < StageBPhases::TaskSlots; ++i) {
+            const u64 fn = g_phases.task_fn[i].load(std::memory_order_relaxed);
+            const u64 c = g_phases.task_cycles[i].exchange(0, std::memory_order_relaxed);
+            const u64 n = g_phases.task_counts[i].exchange(0, std::memory_order_relaxed);
+            if (fn && c * 500 > cycles) {
+                std::printf(" %#llx %.1f%% %.0f/s;", static_cast<unsigned long long>(fn - 0x140000000ull),
+                            100.0 * c / cycles, n / seconds);
+            }
+        }
+        std::printf("\n");
+    }
     drain_sites.clear();
     draw_pipe->drains_by_reason = {};
     window = now;
@@ -2677,7 +2763,11 @@ void Rasterizer::DrawRecord(const GraphicsPipeline* pipeline, const PreparedDraw
     // gow3: vertex and index buffers are resolved while the helper binds textures (their
     // commands are recorded after BeginRendering, as before).
     draw_inputs = {pipeline, draw_prepared, index_offset, is_indexed, true, false};
-    const bool bound = BindResources(pipeline);
+    bool bound;
+    {
+        PhaseTimer bind_timer{StageBPhases::DrawBind};
+        bound = BindResources(pipeline);
+    }
     bind_prepared = nullptr; // indirect draws and dispatches bind without prepared sharps
     const bool inputs_resolved = draw_inputs.resolved;
     draw_inputs.pending = false;
@@ -3484,7 +3574,12 @@ void Rasterizer::DispatchRecord(const ComputePipeline* pipeline) {
             runtime.FlushBarriers();
         }
     }
-    if (!BindResources(pipeline)) {
+    bool resources_bound;
+    {
+        PhaseTimer bind_timer{StageBPhases::DispatchBind};
+        resources_bound = BindResources(pipeline);
+    }
+    if (!resources_bound) {
         return;
     }
 
@@ -4952,7 +5047,10 @@ bool Rasterizer::BindResources(const Pipeline* pipeline) {
                               stage->samplers.size());
             stage->PushUd(binding, push_data);
             const PreparedStage* prepared = FindPreparedStage(*stage);
-            BindBuffers(*stage, prepared, binding, push_data, set_write_index);
+            {
+                PhaseTimer buffer_timer{StageBPhases::BufferBind};
+                BindBuffers(*stage, prepared, binding, push_data, set_write_index);
+            }
             BindTextures(*stage, prepared, binding, set_write_index, needs_barrier);
             uses_dma |= stage->uses_dma;
             if (stage->uses_dma) {
@@ -5002,6 +5100,7 @@ bool Rasterizer::BindResources(const Pipeline* pipeline) {
         bind_helper.Fork(&RunTextureTask, this);
         for (u32 i = 0; i < task.count; ++i) {
             auto& stage = buffer_stages[i];
+            PhaseTimer buffer_timer{StageBPhases::BufferBind};
             BindBuffers(*stage.info, stage.prepared, stage.binding, push_data, stage.write_index);
         }
         if (draw_inputs.pending && !Gow3Toggle::Disabled(Gow3Toggle::EarlyDrawInputs)) {
@@ -5435,6 +5534,7 @@ void Rasterizer::ResetBindings(bool is_compute) {
         }
         bound_buffers.resize(out + 1);
     }
+    PhaseTimer track_timer{StageBPhases::BarrierTrack};
     for (const auto [buffer, offset, size, is_written] : bound_buffers) {
         const auto dst_stage = is_compute ? vk::PipelineStageFlagBits2::eComputeShader
                                           : vk::PipelineStageFlagBits2::eAllGraphics;
@@ -6850,6 +6950,7 @@ void Rasterizer::BindTextures(const Shader::Info& stage, const PreparedStage* pr
             bound_images.emplace_back(image_id);
 
             auto& image = texture_cache.GetImage(image_id);
+            Gow3Phase0::NoteRange(image.info.guest_address, image.info.guest_size, Gow3Phase0::Texture);
             auto& image_view = texture_cache.FindTexture(
                 image_id, desc, memo_entry ? &memo_entry->view_memo : nullptr, !on_helper);
             const auto binding = image.binding;
