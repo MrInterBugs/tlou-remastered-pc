@@ -32,9 +32,11 @@ int gow3gpu_describe_cxx_exception(const void *unwind_exception, char *out, uint
 int gow3gpu_text_input_begin(const char *initial_utf8, const char *prompt_utf8);
 int gow3gpu_text_input_poll(char *out_utf8, uint64_t size);
 /* A list for the player to choose from, drawn over the game (save list). images: a PNG path per
- * item drawn beside it (NULL array or entry: none). begin: 0 when no window exists.
- * poll: -1 while open, -2 cancelled, else the chosen index. */
-int gow3gpu_choice_begin(const char *title, const char *const *items, const char *const *images, int count, int focus);
+ * item drawn beside it (NULL array or entry: none). deletable_from: the first item the player may
+ * delete (Triangle / Y or Delete, twice), -1: none. begin: 0 when no window exists.
+ * poll: -1 while open, -2 cancelled, <= -3 item -3 - result deleted, else the chosen index. */
+int gow3gpu_choice_begin(const char *title, const char *const *items, const char *const *images, int count, int focus,
+                         int deletable_from);
 int gow3gpu_choice_poll(void);
 /* Closes the game the way the window's close button does (cache flush, then exit). */
 void gow3gpu_request_exit(void);

@@ -159,7 +159,7 @@ ABI void runtime_menu_exit_button(void *menu, uint32_t hash) {
                      GOW3_MENU_TEXT_NO, GOW3_MENU_CONFIRM_NO, 0);
     } else if (hash == GOW3_MENU_EXIT_PAUSE && !atomic_load(&asking)) {
         static const char *const items[] = {"Cancel", "Quit to desktop"};
-        if (gow3gpu_choice_begin("Quit to desktop? Unsaved progress is lost.", items, NULL, 2, 0)) atomic_store(&asking, 1);
+        if (gow3gpu_choice_begin("Quit to desktop? Unsaved progress is lost.", items, NULL, 2, 0, -1)) atomic_store(&asking, 1);
     }
 }
 

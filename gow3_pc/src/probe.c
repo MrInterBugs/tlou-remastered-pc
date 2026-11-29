@@ -1637,8 +1637,8 @@ static void install_menu_exit(Segment *segments, uint64_t count, uint64_t size) 
      * table is copied, ~14 KiB per menu data load), 32 slots of 32 KiB reused per load address
      * (src/runtime_menu_exit.c). */
     enum { CLICK_STUB = 512, TEXT_STUB = 1024, OPTION_STUB = 1536, UPDATE_STUB = 2048, COMMENTARY_STUB = 3072,
-           FIRE_SHADOW_STUB = 2560, FIRE_ATLAS_STUB = 2816, ARENA_PAGES = 256 };
-    uint64_t update_at = UINT64_MAX, commentary_at = UINT64_MAX;
+           SQUARE_STUB = 3328, FIRE_SHADOW_STUB = 2560, FIRE_ATLAS_STUB = 2816, ARENA_PAGES = 256 };
+    uint64_t update_at = UINT64_MAX, commentary_at = UINT64_MAX, square_at = UINT64_MAX;
     unsigned char *stubs = allocate_near_image(size);
     unsigned char *arena = allocate(page_size * ARENA_PAGES);
     if (!stubs || !arena) {
@@ -1687,6 +1687,15 @@ static void install_menu_exit(Segment *segments, uint64_t count, uint64_t size) 
                                             image + commentary_at);
         } else {
             commentary_at = UINT64_MAX;
+        }
+        /* The Square prompt only when the save list offers it (its Triangle one alone: delete). */
+        square_at = gow3_signature_find(image, size, &gow3_menu_footer_square);
+        if (square_at != UINT64_MAX && mapped(segments, count, square_at, GOW3_MENU_SQUARE_SITE + GOW3_MENU_SQUARE_RESUME + 8) &&
+            gow3_menu_square_site_ok(image + square_at + GOW3_MENU_SQUARE_SITE)) {
+            square_at += GOW3_MENU_SQUARE_SITE;
+            gow3_menu_build_square_stub(stubs + SQUARE_STUB, (uintptr_t)runtime_menu_saves_square_flag(), image + square_at);
+        } else {
+            square_at = UINT64_MAX;
         }
     }
     static const unsigned char original_point_call[] = {0xe8, 0xc7, 0x02, 0x00, 0x00};
@@ -1812,6 +1821,10 @@ static void install_menu_exit(Segment *segments, uint64_t count, uint64_t size) 
     printf("Menu: save list page %s\n", update ? "ready (opened from the menu update)" : "unavailable (menu update not found)");
     const int commentary = update && commentary_at != UINT64_MAX &&
                            install_jump(commentary_at, GOW3_MENU_COMMENTARY_LENGTH, stubs + COMMENTARY_STUB);
+    const int square = commentary && square_at != UINT64_MAX &&
+                       install_jump(square_at, GOW3_MENU_SQUARE_LENGTH, stubs + SQUARE_STUB);
+    if (square) runtime_menu_saves_set_square_hooked();
+    else if (commentary) puts("Menu: save list footer without its Triangle prompt alone (Square prompt code not found)");
     if (update && !commentary) puts("Menu: save list footer keeps the Triangle prompt (footer check not found)");
 }
 /* G3PATCH2 (patches.py): the patches' image base, then byte writes at image offsets, applied
