@@ -735,7 +735,7 @@ static int sample_mouse(PadData *d) {
     vy+=(dy/dt-vy)*blend;
     /* 22 Nov 2026 (GitHub #211, "like Part I"): pushing a dumpster or a pallet with the mouse
      * and keys, the camera stays free (runtime_mouselook.c turns it) and, while the left stick
-     * pushes forward, the right stick steers the object towards where the camera looks: a
+     * moves Joel, the right stick steers the object towards where the camera looks: a
      * deflection that grows with the angle between them (full past PUSH_FULL degrees, where the
      * object turns about 33 degrees/s), then the stick boost up to PUSH_BOOST times for wider
      * angles; under PUSH_DEAD degrees nothing. Without a captured mouse, or with a controller
@@ -750,19 +750,20 @@ static int sample_mouse(PadData *d) {
             gow3gpu_mouse_look_pause(0);
             vx=vy=0;
             /* 22 Nov 2026 (the player: pulling should not turn the dumpster round; looking back
-             * with W Joel should pull towards the camera): W and S move along the camera, as in
-             * Part I. Where that way is within about 90 degrees of the object's front Joel pushes
-             * and the front turns towards it; otherwise he pulls, walking backwards, and the front
-             * turns away from it, so his back points where the camera looks. A band of
-             * PULL_HYSTERESIS degrees keeps the choice from flipping around 90.
-             * The left stick is left alone: the game already reads it against the camera's shown
-             * direction (which the free camera writes), so W looking back is a pull for the game
-             * too. Turning it into stick back made the game push away from the camera instead (the
-             * player's test), and a sign check that measured the turn while pulling only flipped
-             * back and forth. GOW3_PULL_STEER_SIGN=-1 turns the steering the other way while
-             * pulling. */
-            const float stick=(128.0f-(float)d->left_y)/127.5f;
-            const float forward=stick;
+             * with W Joel should pull towards the camera), 29 Nov (WASD move Joel along the camera
+             * and the object turns until it lies along the camera): the left stick is left alone,
+             * as the game already reads it against the camera's shown direction (which the free
+             * camera writes; turning W into stick back made the game push away from the camera in
+             * the player's test, and sending only the object's axis as the left stick made
+             * everything wrong). While any of WASD moves Joel, the object's axis turns towards
+             * the camera's: its front where the camera looks when that is within about 90 degrees
+             * of the front (Joel pushes ahead of him), otherwise its back, so Joel's back points
+             * where the camera looks and W pulls. A band of PULL_HYSTERESIS degrees keeps the
+             * choice from flipping around 90. GOW3_PULL_STEER_SIGN=-1 turns the steering the other
+             * way with the back aligned. */
+            const float stick_x=((float)d->left_x-128.0f)/127.5f, stick_y=(128.0f-(float)d->left_y)/127.5f;
+            const float forward=sqrtf(stick_x*stick_x+stick_y*stick_y);
+            const int moving=forward>0.3f;
             float aim=error, sx=0.0f, boost=1.0f;
             static int pulling;
             static float pull_sign;
@@ -770,14 +771,13 @@ static int sample_mouse(PadData *d) {
                 const char *e=getenv("GOW3_PULL_STEER_SIGN");
                 pull_sign=e && e[0]=='-' ? -1.0f : 1.0f;
             }
-            if (fabsf(stick)>0.3f) {
-                const float move=stick>0.0f ? error : wrap_angle(error+180.0f); /* the way to go vs the front */
+            if (moving) {
                 const float limit=pulling ? 90.0f-PULL_HYSTERESIS : 90.0f+PULL_HYSTERESIS;
-                pulling=fabsf(move)>limit;
-                aim=pulling ? wrap_angle(move+180.0f) : move;
+                pulling=fabsf(error)>limit;
+                aim=pulling ? wrap_angle(error+180.0f) : error;
             }
             const float angle=fabsf(aim);
-            if (fabsf(stick)>0.3f && angle>PUSH_DEAD) {
+            if (moving && angle>PUSH_DEAD) {
                 sx=0.25f+0.75f*fminf(1.0f,(angle-PUSH_DEAD)/(PUSH_FULL-PUSH_DEAD));
                 if (aim>0.0f) sx=-sx; /* a negative stick x raises the heading */
                 if (pulling) sx*=pull_sign;
