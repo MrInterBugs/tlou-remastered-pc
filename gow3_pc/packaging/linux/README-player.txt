@@ -5,9 +5,9 @@ PORTUGUÊS
 Este pacote NÃO traz nenhum arquivo do jogo. Você precisa da sua própria cópia descriptografada.
 
 Requisitos: Linux de 64 bits (SteamOS do Steam Deck incluído) e placa de vídeo com driver
-Vulkan 1.3 (Mesa ou NVIDIA). Não precisa instalar nada: FFmpeg, SDL3, o carregador Vulkan, X11
+Vulkan 1.3 (Mesa ou NVIDIA). Não precisa instalar nada: FFmpeg, SDL3, X11
 e as outras bibliotecas do jogo vêm no pacote (gow3_pc/out/lib). Do sistema ele usa só a glibc
-(2.41 ou mais nova) e o driver de vídeo. licenses/THIRD-PARTY.txt lista tudo.
+(2.41 ou mais nova) e o driver de vídeo com o carregador Vulkan. licenses/THIRD-PARTY.txt lista tudo.
 Não precisa instalar Python.
 
 1. Extraia o zip em uma pasta com bastante espaço livre.
@@ -28,9 +28,9 @@ ENGLISH
 This package has NO game files. You need your own decrypted copy of the game.
 
 Requirements: 64-bit Linux (SteamOS on the Steam Deck included) and a graphics card with a
-Vulkan 1.3 driver (Mesa or NVIDIA). Nothing to install: FFmpeg, SDL3, the Vulkan loader, X11 and
+Vulkan 1.3 driver (Mesa or NVIDIA). Nothing to install: FFmpeg, SDL3, X11 and
 the game's other libraries come with the package (gow3_pc/out/lib). From the system it uses only
-glibc (2.41 or newer) and the graphics driver. licenses/THIRD-PARTY.txt lists them all.
+glibc (2.41 or newer) and the graphics driver with its Vulkan loader. licenses/THIRD-PARTY.txt lists them all.
 No Python install is needed.
 
 1. Extract the zip to a folder with plenty of free space.

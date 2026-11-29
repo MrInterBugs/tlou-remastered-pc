@@ -7,9 +7,9 @@
 #   launcher/ tools/     the launcher and the start script (tools/probe_tlou.py)
 #   gow3_pc/scripts/     the preparation scripts; gow3_pc/out/ the runtime and libgow3gpu.so
 #   gow3_pc/out/lib/     every library the runtime needs beyond the system's own (FFmpeg, SDL3,
-#                        Zydis, xxHash, the Vulkan loader, X11): the package does not depend on
+#                        Zydis, xxHash, X11): the package does not depend on
 #                        the distribution's versions of them (a Steam Deck has few of Arch's)
-# The system provides glibc, the C++ runtime, the graphics driver and what SDL3 opens itself
+# The system provides glibc, the C++ runtime, the Vulkan loader and driver, and what SDL3 opens
 # (licenses/THIRD-PARTY.txt lists both sets). No game file ships (tools/package_check.py).
 # Run in the repository on Linux. --no-build uses the runtime already in gow3_pc/out; build it
 # with GOW3_PORTABLE=1 and PKG_CONFIG_PATH on tools/build_ffmpeg_min.sh's FFmpeg, as the release
@@ -49,13 +49,13 @@ patchelf --set-rpath '$ORIGIN/../lib' "$stage/gow3_pc/out/gpu/libgow3gpu.so"
 chmod 755 "$stage/gow3_pc/out/gow3-probe"
 
 # Libraries that ship in gow3_pc/out/lib: every one the runtime loads (FFmpeg, SDL3, Zydis,
-# xxHash, the Vulkan loader, X11/xcb, ...) except those that must be the system's own: glibc,
+# xxHash, X11/xcb, ...) except those that must be the system's own: glibc, the Vulkan loader,
 # the graphics driver's (GL/EGL/DRM) and what SDL3 opens itself (Wayland, audio, udev, D-Bus).
 # A distribution's libraries change soname from one release to the next: SteamOS (Steam Deck)
 # has few of Arch's current ones. The release workflow builds FFmpeg small
 # (tools/build_ffmpeg_min.sh) and the C++ runtime into libgow3gpu.so (GOW3_PORTABLE), so the
 # system's libstdc++ stays the one its Vulkan driver needs (libgcc_s, always there, too).
-system_lib='^(linux-vdso|ld-linux[a-z0-9-]*|libc|libm|libdl|libpthread|librt|libresolv|libutil|libmvec|libgcc_s|libGL|libEGL|libGLX|libGLdispatch|libOpenGL|libgbm|libdrm[a-z_]*|libwayland-[a-z]*|libxkbcommon[a-z0-9-]*|libdecor-[0-9]*|libasound|libpulse[a-z-]*|libpipewire-[0-9.]*|libjack|libudev|libdbus-1)\.so'
+system_lib='^(linux-vdso|ld-linux[a-z0-9-]*|libc|libm|libdl|libpthread|librt|libresolv|libutil|libmvec|libgcc_s|libvulkan|libGL|libEGL|libGLX|libGLdispatch|libOpenGL|libgbm|libdrm[a-z_]*|libwayland-[a-z]*|libxkbcommon[a-z0-9-]*|libdecor-[0-9]*|libasound|libpulse[a-z-]*|libpipewire-[0-9.]*|libjack|libudev|libdbus-1)\.so'
 mkdir -p "$stage/gow3_pc/out/lib"
 # Where the build found its libraries outside the loader's paths (tools/build_ffmpeg_min.sh's
 # prefix): searched to copy them, never in the checks below.
