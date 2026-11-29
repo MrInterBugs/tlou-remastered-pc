@@ -69,7 +69,7 @@ def resolution_label(size):
     gcd = math.gcd(width, height)
     return f"{width}x{height} ({width // gcd}:{height // gcd})"
 DEFAULT_SWITCHES = {"motion_blur": False, "job_sleep": True, "profile": False, "background_shaders": True,
-                    "pro_shadows": True, "ambient_half": True, "quarter_depth": True, "low_vram": "auto",
+                    "pro_shadows": False, "ambient_half": True, "quarter_depth": True, "low_vram": "auto",
                     "volumetric_rays": False}
 # Video memory (GOW3_LOW_VRAM, gpu/shadps4/video_core/renderer_vulkan/vk_low_vram.h): auto turns the
 # low video memory mode on for cards of 3 GB or less; 2-3 GB forces it, 4 GB or more turns it off.
@@ -1949,6 +1949,26 @@ for _code, (_button, _note, _names) in POST_TEXT.items():
     TEXTS[_code].update({"post_" + _name: _text for _name, _text in zip(POST_EFFECTS, _names)})
 
 
+# The shadow and light options that are not the PS4's look or cost GPU time (29 Nov 2026): the PS4
+# Pro's shadows, the camera-ray volumetric light and the extra fire/lamp shadows, in a window of their
+# own like the post-processing effects; all off by default.
+LIGHT_OPTIONS = ("pro_shadows", "volumetric_rays", "extra_shadows")
+LIGHT_TEXT = {
+    "pt": ("Melhorias gráficas...", "Opções de sombras e iluminação além do visual do PS4. Todas pesam um pouco mais na GPU."),
+    "en": ("Graphics enhancements...", "Shadow and lighting options beyond the PS4's look. Each costs some GPU time."),
+    "es": ("Mejoras gráficas...", "Opciones de sombras e iluminación además del aspecto de PS4. Cada una cuesta algo de GPU."),
+    "fr": ("Améliorations graphiques...", "Options d'ombres et d'éclairage au-delà du rendu PS4. Chacune coûte un peu de GPU."),
+    "de": ("Grafikverbesserungen...", "Schatten- und Beleuchtungsoptionen über den PS4-Look hinaus. Jede kostet etwas GPU-Leistung."),
+    "it": ("Miglioramenti grafici...", "Opzioni di ombre e illuminazione oltre l'aspetto PS4. Ognuna costa un po' di GPU."),
+    "pl": ("Ulepszenia grafiki...", "Opcje cieni i oświetlenia poza wyglądem z PS4. Każda zużywa trochę GPU."),
+    "ru": ("Улучшения графики...", "Параметры теней и освещения сверх вида PS4. Каждый стоит немного нагрузки на GPU."),
+    "ja": ("グラフィック強化...", "PS4の見た目を超える影と照明のオプション。どれもGPU負荷が少し増えます。"),
+}
+for _code in TEXTS:
+    _button, _note = LIGHT_TEXT.get(_code, LIGHT_TEXT["en"])
+    TEXTS[_code].update({"light_options": _button, "light_note": _note})
+
+
 def post_effects_off(ini, switches):
     """The effects switched off: gow3.ini's list, else (a file from before 26 Nov 2026) the motion
     blur as the launcher's old switch had it (off by default)."""
@@ -1965,6 +1985,7 @@ INFO_TEXT = {
         "quarter_depth": "Mistura essas sombras usando a profundidade do mesmo pixel em que foram calculadas, em vez da do pixel mais distante: menos contorno claro ou escuro na borda dos personagens. Sem custo perceptível.",
         "motion_blur": "Desfoque de movimento do jogo ao girar a câmera e em objetos rápidos.",
         "post_effects": "Liga ou desliga cada efeito de pós-processamento do jogo: desfoque de movimento, profundidade de campo, bloom, reflexo de lente, feixes de luz, vinheta, granulação e correção de cor.",
+        "light_options": "Sombras do PS4 Pro, luz volumétrica por raios e sombras extras de fogo e lampiões. Todas desligadas por padrão.",
         "job_sleep": "As threads de trabalho do jogo dormem quando não há tarefa, em vez de ficarem girando: menos uso de CPU e calor, mesmo desempenho.",
         "profile": "Grava um perfil de desempenho para diagnóstico de problemas (cerca de 10% menos FPS). Deixe desligado para jogar.",
         "background_shaders": "Compila shaders novos em segundo plano: menos travadas, mas algum objeto pode aparecer um instante depois. Desligado: o jogo espera cada shader.",
@@ -1982,6 +2003,7 @@ INFO_TEXT = {
         "quarter_depth": "Blends those shadows with the depth of the pixel they were computed at instead of the farthest one: less light or dark outline along characters' edges. No noticeable cost.",
         "motion_blur": "The game's motion blur when turning the camera and on fast objects.",
         "post_effects": "Turns each of the game's post-processing effects on or off: motion blur, depth of field, bloom, lens flare, light shafts, vignette, film grain and color grading.",
+        "light_options": "The PS4 Pro's shadows, ray-traced volumetric light and extra shadows from fire and lamps. All off by default.",
         "job_sleep": "The game's worker threads sleep when they have nothing to do instead of spinning: less CPU use and heat, same performance.",
         "profile": "Records a performance profile to diagnose problems (about 10% fewer FPS). Keep it off to play.",
         "background_shaders": "Compiles new shaders in the background: fewer stutters, but an object may appear a moment late. Off: the game waits for each shader.",
@@ -1998,6 +2020,7 @@ INFO_TEXT = {
         "ambient_half": "Dibuja las sombras suaves de contacto (personajes, vehículos, objetos) a media resolución en lugar de un cuarto: el contorno claro donde los pies y las ruedas tocan el suelo es la mitad de ancho. Cuesta algo de rendimiento.",
         "quarter_depth": "Mezcla esas sombras con la profundidad del píxel en que se calcularon en lugar de la del más lejano: menos contorno claro u oscuro en el borde de los personajes. Sin coste apreciable.",
         "motion_blur": "El desenfoque de movimiento del juego al girar la cámara y en objetos rápidos.",
+        "light_options": "Sombras del PS4 Pro, luz volumétrica por rayos de cámara y sombras extra de fuego y lámparas. Todas desactivadas por defecto.",
         "job_sleep": "Los hilos de trabajo del juego duermen cuando no tienen tareas en lugar de girar en vacío: menos uso de CPU y calor, mismo rendimiento.",
         "profile": "Graba un perfil de rendimiento para diagnosticar problemas (alrededor de un 10% menos de FPS). Déjalo desactivado para jugar.",
         "background_shaders": "Compila los shaders nuevos en segundo plano: menos tirones, pero un objeto puede aparecer un instante después. Desactivado: el juego espera cada shader.",
@@ -2014,6 +2037,7 @@ INFO_TEXT = {
         "ambient_half": "Dessine les ombres de contact douces (personnages, véhicules, objets) en demi-résolution au lieu d'un quart : le contour clair là où les pieds et les roues touchent le sol est deux fois moins large. Coûte un peu de performances.",
         "quarter_depth": "Mélange ces ombres avec la profondeur du pixel où elles ont été calculées au lieu du plus éloigné : moins de contour clair ou sombre au bord des personnages. Sans coût notable.",
         "motion_blur": "Le flou de mouvement du jeu en tournant la caméra et sur les objets rapides.",
+        "light_options": "Ombres de la PS4 Pro, lumière volumétrique par rayons de caméra et ombres supplémentaires du feu et des lampes. Toutes désactivées par défaut.",
         "job_sleep": "Les threads de travail du jeu dorment quand ils n'ont rien à faire au lieu de tourner à vide : moins de CPU et de chaleur, mêmes performances.",
         "profile": "Enregistre un profil de performances pour diagnostiquer un problème (environ 10 % de FPS en moins). Laissez-le désactivé pour jouer.",
         "background_shaders": "Compile les nouveaux shaders en arrière-plan : moins de saccades, mais un objet peut apparaître un instant plus tard. Désactivé : le jeu attend chaque shader.",
@@ -2030,6 +2054,7 @@ INFO_TEXT = {
         "ambient_half": "Zeichnet die weichen Kontaktschatten (Figuren, Fahrzeuge, Objekte) in halber statt viertel Auflösung: Der helle Rand, wo Füße und Räder den Boden berühren, ist halb so breit. Kostet etwas Leistung.",
         "quarter_depth": "Mischt diese Schatten mit der Tiefe des Pixels, an dem sie berechnet wurden, statt mit der des entferntesten: weniger heller oder dunkler Rand an den Kanten der Figuren. Ohne spürbare Kosten.",
         "motion_blur": "Die Bewegungsunschärfe des Spiels beim Drehen der Kamera und bei schnellen Objekten.",
+        "light_options": "Schatten der PS4 Pro, volumetrisches Licht per Kamerastrahlen und zusätzliche Schatten von Feuer und Lampen. Alle standardmäßig aus.",
         "job_sleep": "Die Arbeits-Threads des Spiels schlafen, wenn sie nichts zu tun haben, statt zu kreisen: weniger CPU-Last und Wärme, gleiche Leistung.",
         "profile": "Zeichnet ein Leistungsprofil zur Fehlersuche auf (etwa 10 % weniger FPS). Zum Spielen ausgeschaltet lassen.",
         "background_shaders": "Kompiliert neue Shader im Hintergrund: weniger Ruckler, aber ein Objekt kann einen Moment später erscheinen. Aus: Das Spiel wartet auf jeden Shader.",
@@ -2046,6 +2071,7 @@ INFO_TEXT = {
         "ambient_half": "Disegna le ombre di contatto morbide (personaggi, veicoli, oggetti) a metà risoluzione invece che a un quarto: il contorno chiaro dove piedi e ruote toccano il suolo è largo la metà. Costa un po' di prestazioni.",
         "quarter_depth": "Fonde queste ombre con la profondità del pixel in cui sono state calcolate invece che con quella del più lontano: meno contorno chiaro o scuro ai bordi dei personaggi. Nessun costo percepibile.",
         "motion_blur": "Il motion blur del gioco quando si ruota la telecamera e sugli oggetti veloci.",
+        "light_options": "Ombre della PS4 Pro, luce volumetrica a raggi dalla telecamera e ombre extra da fuoco e lampade. Tutte disattivate di default.",
         "job_sleep": "I thread di lavoro del gioco dormono quando non hanno nulla da fare invece di girare a vuoto: meno uso della CPU e calore, stesse prestazioni.",
         "profile": "Registra un profilo delle prestazioni per diagnosticare problemi (circa il 10% di FPS in meno). Lascialo disattivato per giocare.",
         "background_shaders": "Compila i nuovi shader in background: meno scatti, ma un oggetto può comparire un istante dopo. Disattivato: il gioco attende ogni shader.",
@@ -2062,6 +2088,7 @@ INFO_TEXT = {
         "ambient_half": "Rysuje miękkie cienie kontaktowe (postacie, pojazdy, obiekty) w połowie rozdzielczości zamiast w ćwierci: jasna obwódka tam, gdzie stopy i koła dotykają podłoża, jest o połowę węższa. Kosztuje trochę wydajności.",
         "quarter_depth": "Miesza te cienie z głębią piksela, w którym zostały obliczone, zamiast najdalszego: mniej jasnych lub ciemnych obwódek na krawędziach postaci. Bez zauważalnego kosztu.",
         "motion_blur": "Rozmycie ruchu w grze przy obracaniu kamery i przy szybkich obiektach.",
+        "light_options": "Cienie z PS4 Pro, wolumetryczne światło promieniami z kamery i dodatkowe cienie od ognia i lamp. Wszystko wyłączone domyślnie.",
         "job_sleep": "Wątki robocze gry usypiają, gdy nie mają zadań, zamiast kręcić się w pętli: mniejsze użycie CPU i mniej ciepła, ta sama wydajność.",
         "profile": "Zapisuje profil wydajności do diagnozowania problemów (około 10% mniej FPS). Do gry zostaw wyłączone.",
         "background_shaders": "Kompiluje nowe shadery w tle: mniej przycięć, ale obiekt może pojawić się chwilę później. Wyłączone: gra czeka na każdy shader.",
@@ -2078,6 +2105,7 @@ INFO_TEXT = {
         "ambient_half": "Рисует мягкие контактные тени (персонажи, транспорт, предметы) в половинном разрешении вместо четвертного: светлый ореол там, где ноги и колёса касаются земли, становится вдвое уже. Немного снижает производительность.",
         "quarter_depth": "Смешивает эти тени по глубине того пикселя, в котором они вычислены, а не самого дальнего: меньше светлых и тёмных ореолов по краям персонажей. Без заметной нагрузки.",
         "motion_blur": "Размытие движения в игре при повороте камеры и на быстрых объектах.",
+        "light_options": "Тени PS4 Pro, объёмный свет лучами из камеры и дополнительные тени от огня и ламп. Все выключены по умолчанию.",
         "job_sleep": "Рабочие потоки игры засыпают, когда им нечего делать, вместо холостого вращения: меньше нагрузка на CPU и нагрев, та же производительность.",
         "profile": "Записывает профиль производительности для поиска проблем (примерно на 10% меньше FPS). Для игры оставьте выключенным.",
         "background_shaders": "Компилирует новые шейдеры в фоне: меньше подтормаживаний, но объект может появиться с небольшой задержкой. Выкл.: игра ждёт каждый шейдер.",
@@ -2094,6 +2122,7 @@ INFO_TEXT = {
         "ambient_half": "やわらかい接地影（キャラクター、車両、オブジェクト）を4分の1ではなく半分の解像度で描画します：足や車輪が地面に触れる部分の明るい輪郭の幅が半分になります。少し負荷が増えます。",
         "quarter_depth": "これらの影を、最も遠いピクセルではなく計算に使ったピクセルの深度で合成します：キャラクターの縁の明るい・暗い輪郭が減ります。負荷はほとんどありません。",
         "motion_blur": "カメラを回したときや速い物体に付くゲームのモーションブラー。",
+        "light_options": "PS4 Proの影、カメラレイによるボリュームライト、火や照明による追加の影。すべてデフォルトでオフです。",
         "job_sleep": "ゲームのワーカースレッドが仕事のないときに空回りせず休止します：CPU使用率と発熱が減り、性能は変わりません。",
         "profile": "問題の診断用にパフォーマンスプロファイルを記録します（FPSが約10%低下）。プレイするときはオフにしてください。",
         "background_shaders": "新しいシェーダーをバックグラウンドでコンパイルします：カクつきは減りますが、オブジェクトの表示が少し遅れることがあります。オフ：ゲームが各シェーダーを待ちます。",
@@ -3247,6 +3276,7 @@ class Launcher(tk.Tk):
         self.debug_window = None
         self.folders_window = None
         self.post_window = None
+        self.light_window = None
         self.controls_window = None
         self.language = read_ui_language()
         self.folders = read_folders()
@@ -3306,7 +3336,8 @@ class Launcher(tk.Tk):
     def build(self):
         """The whole window: called again when the launcher's language changes."""
         for child in self.winfo_children():
-            if child not in (self.debug_window, self.folders_window, self.controls_window, self.post_window):
+            if child not in (self.debug_window, self.folders_window, self.controls_window, self.post_window,
+                             self.light_window):
                 child.destroy()
         ini, switches = read_ini(), read_switches()
         canvas = self.canvas = tk.Canvas(self, width=self.WIDTH, height=self.HEIGHT, bg=BG, highlightthickness=0)
@@ -3385,17 +3416,17 @@ class Launcher(tk.Tk):
         self.job_sleep = self.check(panel, row + 1, self.t("job_sleep"), switches["job_sleep"])
         self.profile = self.check(panel, row + 2, self.t("profile"), switches["profile"])
         self.background_shaders = self.check(panel, row + 3, self.t("background_shaders"), switches["background_shaders"])
-        self.pro_shadows = self.check(panel, row + 4, self.t("pro_shadows"), switches["pro_shadows"])
-        self.volumetric_rays = self.check(panel, row + 5, self.t("volumetric_rays"),
-                                          switches.get("volumetric_rays", False))
-        self.extra_shadows = self.check(panel, row + 6, self.t("extra_shadows"), ini.get("fire_shadows", "0") == "1")
+        self.pro_shadows = tk.BooleanVar(value=switches["pro_shadows"])
+        self.volumetric_rays = tk.BooleanVar(value=switches.get("volumetric_rays", False))
+        self.extra_shadows = tk.BooleanVar(value=ini.get("fire_shadows", "0") == "1")
+        tk.Button(panel, text=self.t("light_options"), command=self.open_light_options, bg=PANEL, fg=TEXT, bd=0,
+                  cursor="hand2", activebackground="#222", activeforeground=ACCENT, font=("Segoe UI", 10),
+                  anchor="w", padx=8).grid(row=row + 4, column=0, columnspan=2, sticky="w", pady=2)
         self.info(panel, row, "post_effects")
         self.info(panel, row + 1, "job_sleep")
         self.info(panel, row + 2, "profile")
         self.info(panel, row + 3, "background_shaders")
-        self.info(panel, row + 4, "pro_shadows")
-        self.info(panel, row + 5, "volumetric_rays")
-        self.info(panel, row + 6, "extra_shadows")
+        self.info(panel, row + 4, "light_options")
 
         self.play_button = tk.Button(self, text=self.t("play"), command=self.play, bg=ACCENT, fg=BG,
                                      activebackground=ACCENT_HOT, activeforeground=BG, bd=0, relief="flat",
@@ -3497,7 +3528,7 @@ class Launcher(tk.Tk):
         window = self.debug_window
         if window is not None and window.winfo_exists():
             window.destroy()
-        for window in (self.folders_window, self.controls_window, self.post_window):
+        for window in (self.folders_window, self.controls_window, self.post_window, self.light_window):
             if window is not None and window.winfo_exists():
                 window.destroy()
         self.build()
@@ -4531,6 +4562,32 @@ class Launcher(tk.Tk):
                            highlightthickness=0, anchor="w").grid(row=row, column=0, sticky="w", padx=16)
             window.switches[name] = variable    # (tests)
         tk.Frame(window, bg=BG, height=12).grid(row=len(POST_EFFECTS) + 1, column=0)
+
+    def open_light_options(self):
+        """The PS4 Pro's shadows, the camera-ray volumetric light and the extra shadows, each with
+        what it does (the main screen's info texts) under it."""
+        if self.light_window is not None and self.light_window.winfo_exists():
+            self.light_window.lift()
+            return
+        self.light_window = window = tk.Toplevel(self, bg=BG)
+        window.title(self.t("light_options").rstrip("."))
+        window.resizable(False, False)
+        window.geometry(f"+{self.winfo_rootx() + 60}+{self.winfo_rooty() + 90}")
+        tk.Label(window, text=self.t("light_note"), bg=BG, fg=MUTED, font=("Segoe UI", 9), justify="left",
+                 wraplength=460).grid(row=0, column=0, sticky="w", padx=16, pady=(14, 6))
+        infos = INFO_TEXT.get(self.language, INFO_TEXT["en"])
+        variables = {"pro_shadows": self.pro_shadows, "volumetric_rays": self.volumetric_rays,
+                     "extra_shadows": self.extra_shadows}
+        for index, name in enumerate(LIGHT_OPTIONS):
+            tk.Checkbutton(window, text=self.t(name), variable=variables[name], command=self.save, bg=BG, fg=TEXT,
+                           selectcolor=PANEL, activebackground=BG, activeforeground=TEXT, font=("Segoe UI", 10), bd=0,
+                           highlightthickness=0, anchor="w").grid(row=1 + 2 * index, column=0, sticky="w", padx=16,
+                                                                  pady=(6, 0))
+            tk.Label(window, text=infos.get(name) or INFO_TEXT["en"].get(name, ""), bg=BG, fg=MUTED,
+                     font=("Segoe UI", 9), justify="left", wraplength=460).grid(row=2 + 2 * index, column=0,
+                                                                                sticky="w", padx=(40, 16))
+        window.switches = variables    # (tests)
+        tk.Frame(window, bg=BG, height=12).grid(row=2 + 2 * len(LIGHT_OPTIONS), column=0)
 
     def open_folders(self):
         if self.folders_window is not None and self.folders_window.winfo_exists():

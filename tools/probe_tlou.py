@@ -234,7 +234,8 @@ def aim_assist_off_patch():
             (cave1, nops(15), code1 + nops(15 - len(code1) // 2)),
             (cave2, nops(15), code2 + nops(15 - len(code2) // 2)),
             (cave3, nops(15), code3 + nops(15 - len(code3) // 2))]
-# The PS4 Pro's shadows (TLOU_PRO_SHADOWS=0 keeps the base PS4's). On a Pro (sceKernelIsNeoMode, the
+# The PS4 Pro's shadows (TLOU_PRO_SHADOWS=1; since 29 Nov 2026 the base PS4's are the default).
+# On a Pro (sceKernelIsNeoMode, the
 # engine's IsNeo at 0xB28670) the game sets the render options' (0x181A770) "Neo Enhancements" mode
 # (+0x7FC: resolution, framerate, quality), which picks the resolution (+0xF0), checkerboard (+0x7D0)
 # and "Toggle On High Detailed Mode" (+0x21D, on in framerate and quality). That flag is read only by
@@ -780,7 +781,7 @@ def main():
         patches["package-login-batch"] = package_login_batch_patch()
     if os.environ.get("TLOU_JOB_SLEEP") != "0":
         patches["job-sleep"] = JOB_SLEEP + job_sleep_wait_patch()
-    if os.environ.get("TLOU_PRO_SHADOWS") != "0":
+    if os.environ.get("TLOU_PRO_SHADOWS") == "1":
         patches["pro-shadows"] = PRO_SHADOWS
     if os.environ.get("TLOU_AMBIENT_SHADOWS") != "quarter":
         patches["ambient-shadows-half"] = AMBIENT_SHADOWS_HALF
