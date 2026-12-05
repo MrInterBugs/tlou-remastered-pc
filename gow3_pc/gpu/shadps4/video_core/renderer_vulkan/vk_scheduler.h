@@ -36,6 +36,11 @@ class VkCtxScope;
 
 namespace Vulkan {
 
+/// gow3 5 Dec 2026 (GOW3_ORDER_WAIT_BLOCK): wakes the guest-write ordering waits that went to
+/// sleep (Scheduler::WaitHostCopies, WaitDeferredSignals, WaitGuestOrder); called after the
+/// counters they wait on advance. A fence and a load when nobody sleeps.
+void WakeOrderWaiters();
+
 /// gow3 25 Oct 2026 diagnostics (GOW3_PROFILE): the draw recording thread's current task (a
 /// RunInOrder function; null for draws and dispatches), for the guest-write ordering wait
 /// statistics (Scheduler::WaitDeferredSignals, WaitHostCopies).
@@ -853,6 +858,7 @@ public:
                 seq = ++host_copies_issued](vk::CommandBuffer) {
             copy();
             host_copies_done.store(seq, std::memory_order_release);
+            WakeOrderWaiters();
         });
     }
 
