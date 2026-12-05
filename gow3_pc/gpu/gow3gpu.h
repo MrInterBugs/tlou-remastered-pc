@@ -124,6 +124,8 @@ enum {
     GOW3_PC_MOUSE_INVERT, GOW3_PC_VIBRATION, GOW3_PC_ANISOTROPIC_FILTER, GOW3_PC_FIRE_SHADOWS,
     /* Texture quality (list: 0 Low, 1 High) and object detail distance (percent, 100-400). */
     GOW3_PC_TEXTURE_QUALITY, GOW3_PC_DETAIL_DISTANCE,
+    /* Joel's volumetric flashlight (list: 0 Off, 1 Low, 2 Medium, 3 High). */
+    GOW3_PC_VOLUMETRIC_FLASHLIGHT,
     /* The post-processing effects (1 on, 0 off), in the order of the mask's bits
      * (src/runtime_post_effects.h). */
     GOW3_PC_POST_FIRST, GOW3_PC_POST_LAST = GOW3_PC_POST_FIRST + 7, GOW3_PC_SETTING_COUNT
