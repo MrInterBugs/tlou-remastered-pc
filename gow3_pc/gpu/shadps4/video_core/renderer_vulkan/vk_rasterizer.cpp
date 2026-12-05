@@ -2338,20 +2338,69 @@ void Rasterizer::MaybeSubmitEarly() {
     // (as EndSubmission), so this thread does not wait for it. Off on AMD, where it was slower in
     // the Bloodborne port (RX 9070 XT: 106 -> 90 FPS). GOW3_EARLY_SUBMIT=1 on, =force also on
     // AMD, =0 off.
-    static const bool enabled = [this] {
+    // gow3 5 Dec 2026: =idle sends what is recorded only when the GPU has finished everything
+    // it was given (GTX 1050 Ti: the timed parts gained ~1.3 FPS at the university and in
+    // Pittsburgh but lost ~3 FPS on the suburbs walk; the title menu left the GPU idle ~1.9 ms
+    // every second frame after the game's end of submission). The default since then, except on
+    // AMD (where the timed parts were slower): main menu 56.7 -> 58.3 FPS, university 34.3 ->
+    // 35.2, Pittsburgh 40.3 -> 41.5, the suburbs walk unchanged.
+    enum class EarlyMode { Off, Timed, Idle };
+    static const EarlyMode mode = [this] {
         const char* env = std::getenv("GOW3_EARLY_SUBMIT");
-        if (!env || (env[0] != '1' && std::strcmp(env, "force") != 0)) {
-            return false;
+        const bool amd = instance.GetVendorID() == 0x1002;
+        if ((env && std::strcmp(env, "idle") == 0) || (!env && !amd)) {
+            std::printf("Early submit: what is recorded goes to the GPU when it has run out of "
+                        "work (at least 48 draws and 1 ms apart; GOW3_EARLY_SUBMIT=0 off)\n");
+            return EarlyMode::Idle;
         }
-        if (instance.GetVendorID() == 0x1002 && std::strcmp(env, "force") != 0) {
+        if (!env || (env[0] != '1' && std::strcmp(env, "force") != 0)) {
+            return EarlyMode::Off;
+        }
+        if (amd && std::strcmp(env, "force") != 0) {
             std::printf("Early submit: off on AMD (slower there; GOW3_EARLY_SUBMIT=force turns it "
                         "on)\n");
-            return false;
+            return EarlyMode::Off;
         }
         std::printf("Early submit: the frame goes to the GPU in parts (every 1 ms and 48 draws)\n");
-        return true;
+        return EarlyMode::Timed;
     }();
-    if (!enabled) {
+    if (mode == EarlyMode::Off) {
+        return;
+    }
+    if (mode == EarlyMode::Idle) {
+        // Draws recorded since the last submission of any kind (the tick moves when the
+        // recording thread submits), and a look at the GPU at most every 100 us: reading the
+        // timeline semaphore is a driver call. Parts as large as the timed mode's: with 16 draws
+        // the GPU ran dry ~400-600 times a second at the university and in Pittsburgh, and the
+        // many small submissions cost what they gained.
+        constexpr u32 MinIdleDraws = 48;
+        constexpr auto MinTime = std::chrono::microseconds(1000);
+        constexpr auto CheckEvery = std::chrono::microseconds(100);
+        const u64 tick = scheduler.CurrentTick();
+        if (tick != early_counted_tick) {
+            early_counted_tick = tick;
+            draws_since_submit = 0;
+        }
+        if (++draws_since_submit < MinIdleDraws) {
+            return;
+        }
+        const auto now = std::chrono::steady_clock::now();
+        if (now - early_last_check < CheckEvery) {
+            return;
+        }
+        if (now - last_early_submit < MinTime) {
+            return;
+        }
+        early_last_check = now;
+        if (!scheduler.IsFree(tick - 1)) {
+            return;
+        }
+        draws_since_submit = 0;
+        last_early_submit = now;
+        early_submits.fetch_add(1, std::memory_order_relaxed);
+        const u8 unused = 0;
+        RunInOrder([](Rasterizer& rasterizer, const u8*) { rasterizer.Flush(); }, &unused,
+                   sizeof(unused));
         return;
     }
     // At least a millisecond of recording and a few draws per part: each submission costs a

@@ -188,7 +188,9 @@ STARTUP = [
         # PR #242: during a loading screen the game's package login runs all its pending
         # callbacks per call, not one per frame (tools/probe_tlou.py package_login_batch_patch).
         ("Login de pacotes em lote no loading (carrega mais rápido)", "TLOU_FAST_LOADING", "1", "0", True),
-        ("Enviar o quadro à GPU em partes (mais lento na GTX 1050 Ti)", "GOW3_EARLY_SUBMIT", "1", "0", False),
+        # 5 Dec 2026: what is recorded goes to the GPU when it has run out of work (vk_rasterizer.cpp
+        # MaybeSubmitEarly, =idle); off on AMD whatever this says.
+        ("Enviar o quadro à GPU quando ela fica sem trabalho (exceto AMD)", "GOW3_EARLY_SUBMIT", "idle", "0", True),
     ]),
 ]
 
@@ -987,15 +989,15 @@ DEBUG_TEXT = {
         'Logowanie pakietów zbiorczo podczas wczytywania (szybsze wczytywanie)',
         'Пакетный вход пакетов при загрузке (быстрее загрузка)',
         'ロード中にパッケージのログインを一括処理 (ロードが速くなる)'),
-    'Enviar o quadro à GPU em partes (mais lento na GTX 1050 Ti)': (
-        'Send the frame to the GPU in parts (slower on a GTX 1050 Ti)',
-        'Enviar el fotograma a la GPU por partes (más lento en una GTX 1050 Ti)',
-        'Envoyer l’image au GPU par morceaux (plus lent sur une GTX 1050 Ti)',
-        'Frame in Teilen an die GPU senden (langsamer auf einer GTX 1050 Ti)',
-        'Inviare il fotogramma alla GPU a pezzi (più lento su una GTX 1050 Ti)',
-        'Wysyłaj klatkę do GPU w częściach (wolniej na GTX 1050 Ti)',
-        'Отправлять кадр на GPU частями (медленнее на GTX 1050 Ti)',
-        'フレームを分割してGPUに送信 (GTX 1050 Tiでは低速)'),
+    'Enviar o quadro à GPU quando ela fica sem trabalho (exceto AMD)': (
+        'Send the frame to the GPU when it runs out of work (not on AMD)',
+        'Enviar el fotograma a la GPU cuando se queda sin trabajo (excepto AMD)',
+        'Envoyer l’image à la GPU quand elle n’a plus de travail (sauf AMD)',
+        'Bild an die GPU senden, wenn sie keine Arbeit mehr hat (außer AMD)',
+        'Inviare il frame alla GPU quando rimane senza lavoro (tranne AMD)',
+        'Wysyłaj klatkę do GPU, gdy nie ma już pracy (oprócz AMD)',
+        'Отправлять кадр в GPU, когда у неё кончается работа (кроме AMD)',
+        'GPUの作業がなくなったらフレームを送信 (AMD以外)'),
 }
 
 # Controls window: the keyboard and mouse maps the game reads from tlou.ini (key_map, mouse_map:
