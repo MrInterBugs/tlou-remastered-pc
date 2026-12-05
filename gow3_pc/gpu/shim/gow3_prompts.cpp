@@ -1724,12 +1724,14 @@ static bool ReadPromptQuad(const PromptGeometry& geom, Core::MemoryManager* memo
         }
     }
     // In the interface's 16:9 canvas, whatever the render target's width (the render scale changes
-    // it). On a wider display (GOW3_DISPLAY_ASPECT, runtime_hud.c) the canvas is the middle 16:9.
+    // it). On a wider display (GOW3_DISPLAY_ASPECT, runtime_hud.c) the canvas is the middle 16:9;
+    // on a narrower one (4:3, 16:10) it keeps the whole screen (tools/probe_tlou.py aspect_patch).
     static const float ratio = [] {
         int w = 0, h = 0;
         const char* env = std::getenv("GOW3_DISPLAY_ASPECT");
-        return env && std::sscanf(env, "%dx%d", &w, &h) == 2 && w > 0 && h > 0 ? float(w) / float(h) * 9.0f / 16.0f
-                                                                                : 1.0f;
+        return env && std::sscanf(env, "%dx%d", &w, &h) == 2 && w > 0 && h > 0
+                   ? std::max(float(w) / float(h) * 9.0f / 16.0f, 1.0f)
+                   : 1.0f;
     }();
     const float H = geom.viewport_h, W = H * 16.0f / 9.0f;
     float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f;

@@ -390,7 +390,14 @@ ASPECT_16_9 = 16 / 9
 
 
 def is_16_9(size):
-    return abs(size[0] / size[1] / ASPECT_16_9 - 1) < 0.003
+    # 1% (from the REDUX fork): 848x480 and 1360x768, the nearest sizes in whole blocks of 16, are
+    # 0.4-0.6% off 16:9 and took the aspect patch for a picture 0.99 times as wide; 16:10 is 10% off.
+    return abs(size[0] / size[1] / ASPECT_16_9 - 1) < 0.01
+
+
+def is_narrow(size):
+    """Narrower than 16:9 (16:10, 4:3, 5:4)."""
+    return size[0] / size[1] / ASPECT_16_9 < 0.99
 
 
 def aspect_patch(size):
@@ -420,6 +427,13 @@ def aspect_patch(size):
         changes.append((stub, nops(room), code))
         call = "E8" + rel(site + 5, stub)
         changes.append((site, original, call + "0F1F00"[:len(original) - 10]))
+    # 5 Dec 2026 (from the REDUX fork): narrower than 16:9 (16:10, 4:3, 5:4), the camera alone
+    # (the same vertical view, less at the sides). The changes below would map the interface's
+    # canvas to 1/R > 1 of the screen, past its edges, so it keeps the whole screen as at 16:9
+    # (squeezed). The icons and the throwables' circle project with (x + 1) * 640 over that whole
+    # canvas, which is the camera's clip space again, so they stay on their targets without R.
+    if r < 1:
+        return changes
     # The interface: its 1280-wide canvas maps to the middle 1/R of the screen (x scale 2/1280R,
     # offset -1/R), also in the debug menus; text's canvas is 1280R wide, and the crosshair divides
     # by it (instead of its own 1280.0 at 0x10FD238); the 3D canvas projection is x R.
@@ -524,12 +538,24 @@ def image_patches(elf_path, out_path, patches, applied=None):
         return b""
 
     entries = []
+    owners = {}  # image byte -> the name of the change that writes it
     for name, changes in patches.items():
         differ = [at for at, original, _ in changes if read(at, len(original) // 2) != bytes.fromhex(original)]
         if differ:
             print(f"Patches: '{name}' left out: this executable is not version 01.11's at {differ[0]:#x}")
             continue
-        entries += [(at, bytes.fromhex(replacement)) for at, _, replacement in changes if replacement]
+        ours = [(at, bytes.fromhex(replacement)) for at, _, replacement in changes if replacement]
+        # 5 Dec 2026 (from the REDUX fork): two changes writing the same bytes (one code cave used
+        # by both) would leave neither working, so the later one is left out.
+        clash = next(((at + k, owners[at + k]) for at, data in ours for k in range(len(data))
+                      if at + k in owners), None)
+        if clash:
+            print(f"Patches: '{name}' left out: it writes {clash[0]:#x}, which '{clash[1]}' already changes")
+            continue
+        for at, data in ours:
+            for k in range(len(data)):
+                owners[at + k] = name
+        entries += ours
         if applied is not None:
             applied.add(name)
         print(f"Patches: {name} on")
@@ -839,6 +865,15 @@ def main():
     aspect_name = f"aspect ratio {output[0]}:{output[1]}"
     if not is_16_9(output) and os.environ.get("TLOU_ASPECT") != "0":
         patches[aspect_name] = aspect_patch(output)
+    elif not is_16_9(output):
+        # 5 Dec 2026 (from the REDUX fork): stretched, the render options' aspect ratio still has to
+        # be the screen's. Left at 16:9 on a 1440x1080 screen the aim reticle sat 2/3 down the
+        # screen; with it the camera keeps the whole 16:9 view (squeezed) and the HUD is right.
+        import struct
+        f = lambda value: struct.pack("<f", value).hex().upper()
+        patches[f"{aspect_name} (stretched)"] = [(0xAB0594, f(ASPECT_16_9), f(output[0] / output[1])),
+                                                 (0xAB091B, f(ASPECT_16_9), f(output[0] / output[1]))]
+        print(f"Aspect ratio: {output[0]}x{output[1]} shows the 16:9 picture stretched (TLOU_ASPECT=0)", flush=True)
     # The launcher's Controls > Flashlight (flashlight_fix in tlou.ini, default on) chooses the
     # flashlight cheat; TLOU_CHEATS set outside wins.
     cheats = os.environ.get("TLOU_CHEATS")

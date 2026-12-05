@@ -270,7 +270,9 @@ dimming, the fades and the rifle scope's black frame, reach the screen's edges),
 cutscene movies between black bars instead of stretching them. These patches follow SanyaGames227's
 [tlou_r_shadps4_ultrawide](https://github.com/SanyaGames227/tlou_r_shadps4_ultrawide) for
 shadPS4. The width must be a multiple of 16 (the game asserts it; other widths are rounded down).
-`TLOU_ASPECT=0` leaves the image stretched.
+Narrower screens (16:10, 4:3, 5:4: 1920x1200, 1440x1080) get the camera alone (the same vertical
+view, less at the sides) and the interface keeps the whole screen. `TLOU_ASPECT=0` leaves the image
+stretched (the aim reticle stays in the middle).
 
 The launcher sets the display, frame limit and folders, in nine languages; its Debug menu switches
 each optimization off, some of them while the game runs. The in-game menu (Insert; a controller shortcut
