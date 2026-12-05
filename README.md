@@ -320,6 +320,12 @@ DualSense, Switch Pro) also shakes it when shaken for real (`GOW3_SENSOR_SHAKE=0
 DirectInput controller) chooses the mode and remaps the buttons, sticks and triggers by pressing
 them (`dinput`, `dinput_buttons`, `dinput_axes` in tlou.ini).
 
+Controllers are opened, closed and rumbled on a thread of their own, so a slow device (a
+DualShock 4 over Bluetooth, a controller going away) or one that cannot be opened does not hold
+the game; `GOW3_PAD_CONNECT_THREAD=0` does that on the game's thread again. The button icons for a
+newly connected controller are also drawn off the game's thread. A pad call that holds the game 5 ms or more is logged as
+`slow pad call`.
+
 </details>
 
 <details>
