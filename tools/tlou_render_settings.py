@@ -192,8 +192,9 @@ def find_update(game):
     if chosen == "0":
         return None
     for candidate in [Path(chosen)] if chosen else [game.parent / (game.name + s) for s in ("-patch", "-update")]:
-        if (candidate / "patch.psarc").is_file():
-            return candidate
+        for root in (candidate / "uroot", candidate):
+            if (root / "patch.psarc").is_file():
+                return root
     return None
 
 

@@ -2370,12 +2370,17 @@ def base_executable(eboot):
     return False
 
 
+def update_root(folder):
+    """`folder`'s uroot or `folder` itself, the first holding eboot.bin and sce_sys/param.sfo; None otherwise."""
+    folder = Path(folder)
+    return next((candidate for candidate in (folder / "uroot", folder)
+                 if (candidate / "eboot.bin").is_file() and (candidate / "sce_sys/param.sfo").is_file()), None)
+
+
 def check_update_folder(folder, game):
     """(update folder, None) when `folder` (or its uroot) holds update 1.11 of the game in `game`,
     else (None, (text key, values))."""
-    folder = Path(folder)
-    root = next((candidate for candidate in (folder / "uroot", folder)
-                 if (candidate / "eboot.bin").is_file() and (candidate / "sce_sys/param.sfo").is_file()), None)
+    root = update_root(folder)
     if root is None:
         return None, ("update_no_files",)
     try:
@@ -2395,10 +2400,10 @@ def check_update_folder(folder, game):
 
 
 def found_update(game):
-    """The update tools/probe_tlou.py finds next to the game folder without a chosen one, or None."""
+    """The update tools/probe_tlou.py finds next to the game folder without a chosen one (the folder
+    or its uroot, as a PKG extracts it), or None."""
     game = Path(game)
-    return next((candidate for candidate in (game.parent / (game.name + s) for s in ("-patch", "-update"))
-                 if (candidate / "eboot.bin").is_file() and (candidate / "sce_sys/param.sfo").is_file()), None)
+    return next(filter(None, (update_root(game.parent / (game.name + s)) for s in ("-patch", "-update"))), None)
 
 
 def game_has_update(folders):
