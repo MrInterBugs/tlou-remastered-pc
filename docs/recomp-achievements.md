@@ -1,9 +1,10 @@
 # Recomp Achievements integration
 
 When started by RecompLauncher, the runtime forwards trophy events through the
-Recomp Achievements SDK. No achievement list is included in this repository:
-the list and event mapping need to be created and reviewed with the Recomp
-Achievements team before the events can unlock anything in their service.
+Recomp Achievements SDK. A [proposed list](achievement-set/tlou-remastered-pc.json)
+and [review notes](achievement-set/SUBMISSION-NOTES.md) are included for discussion.
+They need review and publication by the Recomp Achievements team before the events
+can unlock anything in their service.
 
 Event names are `ps4_trophy_LL_NNN`, where `LL` is the two-digit PS4 trophy
 service label and `NNN` the three-digit trophy ID. The Last of Us Remastered
